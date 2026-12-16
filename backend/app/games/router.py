@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.auth.db import database
 from app.auth.router import current_user
+from app.games.wordle_dict import is_valid_russian_word
 
 router = APIRouter(prefix="/api", tags=["games"])
 
@@ -69,6 +70,8 @@ def check_wordle_guess(puzzle_id: int, body: WordleGuessRequest, user=Depends(cu
     guess = body.guess.strip().upper().replace("Ё", "Е")
     if len(guess) != len(target):
         raise HTTPException(422, f"Введите слово из {len(target)} букв")
+    if guess != target and not is_valid_russian_word(guess):
+        raise HTTPException(422, f"Слово «{guess}» не найдено в словаре. Введите существующее русское слово из 5 букв.")
 
     statuses = ["absent"] * len(target)
     remaining = Counter(target)
