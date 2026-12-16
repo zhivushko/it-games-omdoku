@@ -145,6 +145,8 @@ export interface UserStats {
   best_solve_time_sec: number | null
   intellect_rating: number
   current_streak_days: number
+  win_rate_pct?: number
+  accuracy_pct?: number
   status?: string
 }
 
