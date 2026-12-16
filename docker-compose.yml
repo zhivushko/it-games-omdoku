@@ -25,7 +25,7 @@ services:
       - "8000:8000"
     environment:
       - JWT_SECRET=${JWT_SECRET:-omskodoku-jwt-secret-2026}
-      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://omskodoku:omskodoku_pass@db:5432/omskodoku}
+      - POSTGRES_URL=${POSTGRES_URL:-postgresql+psycopg://omskodoku:omskodoku_pass@db:5432/omskodoku}
       - DB_HOST=${DB_HOST:-db}
       - DB_PORT=${DB_PORT:-5432}
     volumes:
