@@ -116,22 +116,27 @@ export const api = {
   // Wordle
   getWordleList: () => request<{ items: WordlePuzzleItem[]; total: number }>('/api/games/wordle'),
 
-  checkWordleGuess: (puzzleId: number, guess: string, attempt: number) =>
+  checkWordleGuess: (puzzleId: number, guess: string, attempt: number, solveTimeSec = 0) =>
     request<WordleCheckResponse>(`/api/games/wordle/${puzzleId}/check`, {
       method: 'POST',
-      body: JSON.stringify({ guess, attempt }),
+      body: JSON.stringify({ guess, attempt, solve_time_sec: solveTimeSec }),
     }),
 
   // Ситуации
   getSituations: () => request<{ items: SituationCaseItem[]; total: number }>('/api/games/situations'),
 
-  checkSituation: (caseId: number, answers: Record<string, string>) =>
+  checkSituation: (caseId: number, answers: Record<string, string>, solveTimeSec = 0) =>
     request<SituationCheckResponse>(`/api/games/situations/${caseId}/check`, {
       method: 'POST',
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify({ answers, solve_time_sec: solveTimeSec }),
     }),
 
-  completeQuiz: (payload: { profession_id: string; profession_name: string; top_score: number }) =>
+  completeQuiz: (payload: {
+    profession_id: string
+    profession_name: string
+    top_score: number
+    solve_time_sec?: number
+  }) =>
     request<{ status: string; saved: boolean }>('/api/games/quiz/complete', {
       method: 'POST',
       body: JSON.stringify(payload),

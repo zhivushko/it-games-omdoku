@@ -30,6 +30,7 @@ export function WordleTab() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [startedAtMs, setStartedAtMs] = useState<number>(Date.now())
 
   const currentPuzzle = puzzles[activeIdx] ?? null
   const isFinished = Boolean(resultInfo?.is_finished)
@@ -51,6 +52,7 @@ export function WordleTab() {
     setResultInfo(null)
     setShowHint(false)
     setError(null)
+    setStartedAtMs(Date.now())
   }, [])
 
   const handleSubmitGuess = useCallback(async () => {
@@ -62,7 +64,8 @@ export function WordleTab() {
     setSubmitting(true)
     setError(null)
     try {
-      const res = await api.checkWordleGuess(currentPuzzle.id, currentGuess, rows.length + 1)
+      const elapsed = Math.max(1, Math.round((Date.now() - startedAtMs) / 1000))
+      const res = await api.checkWordleGuess(currentPuzzle.id, currentGuess, rows.length + 1, elapsed)
       const nextRows = [...rows, { letters: res.guess.split(''), statuses: res.statuses }]
       setRows(nextRows)
       setCurrentGuess('')
@@ -86,7 +89,7 @@ export function WordleTab() {
     } finally {
       setSubmitting(false)
     }
-  }, [currentGuess, currentPuzzle, isFinished, rows, submitting])
+  }, [currentGuess, currentPuzzle, isFinished, rows, startedAtMs, submitting])
 
   const handleKeyPress = useCallback(
     (key: string) => {

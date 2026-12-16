@@ -15,16 +15,19 @@ router = APIRouter(prefix="/api", tags=["games"])
 class WordleGuessRequest(BaseModel):
     guess: str = Field(..., min_length=5, max_length=5)
     attempt: int = Field(default=1, ge=1, le=6)
+    solve_time_sec: int = Field(default=0, ge=0)
 
 
 class SituationCheckRequest(BaseModel):
     answers: dict[str, str]
+    solve_time_sec: int = Field(default=0, ge=0)
 
 
 class QuizCompleteRequest(BaseModel):
     profession_id: str = Field(..., min_length=1, max_length=64)
     profession_name: str = Field(..., min_length=1, max_length=120)
     top_score: int = Field(default=0, ge=0)
+    solve_time_sec: int = Field(default=0, ge=0)
 
 
 def _record_activity(user: dict, game_type: str, is_win: bool, score: int, meta: dict) -> None:
@@ -89,7 +92,7 @@ def check_wordle_guess(puzzle_id: int, body: WordleGuessRequest, user=Depends(cu
             "wordle",
             is_win=is_win,
             score=bonus,
-            meta={"puzzle_id": puzzle_id, "attempts": body.attempt},
+            meta={"puzzle_id": puzzle_id, "attempts": body.attempt, "solve_time_sec": body.solve_time_sec},
         )
 
     resp = {
@@ -158,7 +161,7 @@ def check_situation(case_id: int, body: SituationCheckRequest, user=Depends(curr
         "situations",
         is_win=is_all_correct,
         score=correct_count,
-        meta={"case_id": case_id, "total": total},
+        meta={"case_id": case_id, "total": total, "solve_time_sec": body.solve_time_sec},
     )
 
     return {
@@ -178,7 +181,11 @@ def complete_quiz(body: QuizCompleteRequest, user=Depends(current_user)):
         "quiz",
         is_win=True,
         score=body.top_score,
-        meta={"profession_id": body.profession_id, "profession_name": body.profession_name},
+        meta={
+            "profession_id": body.profession_id,
+            "profession_name": body.profession_name,
+            "solve_time_sec": body.solve_time_sec,
+        },
     )
     return {"status": "ok", "saved": user.get("id") is not None}
 
@@ -227,14 +234,11 @@ def get_profile_stats(user=Depends(current_user)):
     sudoku_played = len(s_rows)
     sudoku_win_times = [r["solve_time_sec"] for r in s_rows if r["status"] == "won"]
     sudoku_wins = len(sudoku_win_times)
-    valid_times = [t for t in sudoku_win_times if t is not None and t > 0]
-    avg_time = round(sum(valid_times) / len(valid_times), 2) if valid_times else 0.0
-    best_time = min(valid_times, default=None)
-    sudoku_speed_bonus = sum(max(0, 15 - (t // 15)) for t in valid_times)
+    all_times: list[int] = [int(t) for t in sudoku_win_times if t is not None and t > 0]
+    sudoku_speed_bonus = sum(max(0, 15 - (t // 15)) for t in all_times)
 
-    total_moves = int(move_row["total_moves"] or 0) if move_row else 0
-    correct_moves = int(move_row["correct_moves"] or 0) if move_row else 0
-    accuracy_pct = round((correct_moves / total_moves) * 100, 1) if total_moves > 0 else 0.0
+    total_checks = int(move_row["total_moves"] or 0) if move_row else 0
+    correct_checks = int(move_row["correct_moves"] or 0) if move_row else 0
 
     wordle_played = wordle_wins = wordle_bonus = 0
     sit_played = sit_wins = sit_bonus = 0
@@ -245,24 +249,38 @@ def get_profile_stats(user=Depends(current_user)):
         gtype = row["game_type"]
         won = bool(row["is_win"])
         sc = int(row["score"] or 0)
+        try:
+            meta = json.loads(row["meta_json"] or "{}")
+        except ValueError:
+            meta = {}
+        t_sec = int(meta.get("solve_time_sec") or 0)
+        if t_sec > 0 and (won or gtype == "quiz"):
+            all_times.append(t_sec)
+
         if gtype == "wordle":
             wordle_played += 1
+            attempts = max(1, int(meta.get("attempts") or 1))
+            total_checks += attempts
             if won:
                 wordle_wins += 1
                 wordle_bonus += sc
+                correct_checks += 1
         elif gtype == "situations":
             sit_played += 1
+            total_slots = max(1, int(meta.get("total") or 4))
+            total_checks += total_slots
+            correct_checks += sc
             if won:
                 sit_wins += 1
             sit_bonus += sc * 5
         elif gtype == "quiz":
             quiz_completed += 1
-            try:
-                meta = json.loads(row["meta_json"] or "{}")
-                if meta.get("profession_name"):
-                    recommended_profession = meta["profession_name"]
-            except ValueError:
-                pass
+            if meta.get("profession_name"):
+                recommended_profession = meta["profession_name"]
+
+    avg_time = round(sum(all_times) / len(all_times), 2) if all_times else 0.0
+    best_time = min(all_times, default=None)
+    accuracy_pct = round((correct_checks / total_checks) * 100, 1) if total_checks > 0 else 0.0
 
     total_played = sudoku_played + wordle_played + sit_played + quiz_completed
     total_wins = sudoku_wins + wordle_wins + sit_wins + quiz_completed
