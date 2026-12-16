@@ -12,11 +12,21 @@ def omsk_today():
 
 
 def database_path():
+    env_db = os.getenv("OMSKODOKU_DB") or os.getenv("OMSKODOKU_DB_PATH")
+    if env_db:
+        path = Path(env_db)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return str(path)
+    env_dir = os.getenv("OMSKODOKU_DATA_DIR")
+    if env_dir:
+        path = Path(env_dir) / "omskodoku.db"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return str(path)
     root = Path(__file__).resolve().parents[2]
     data = root.parent / "data" if root.name == "backend" else root / "data"
     # Compose mounts the source files read-only.
     directory = data if os.access(data, os.W_OK) else root
-    return os.getenv("OMSKODOKU_DB", str(directory / "omskodoku.db"))
+    return str(directory / "omskodoku.db")
 
 
 @contextmanager
