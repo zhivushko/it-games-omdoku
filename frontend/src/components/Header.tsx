@@ -12,6 +12,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'wordle', label: 'Wordle' },
   { id: 'situations', label: 'Ситуации' },
   { id: 'quiz', label: 'Тест: ИТ-специальность' },
+  { id: 'profile', label: 'Профиль' },
 ]
 
 export function Header({ activeTab, onSelectTab, apiConnected }: HeaderProps) {

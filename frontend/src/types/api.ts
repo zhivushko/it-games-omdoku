@@ -1,6 +1,6 @@
 export type UserRole = 'guest' | 'player'
 
-export type TabId = 'sudoku' | 'wordle' | 'situations' | 'quiz'
+export type TabId = 'sudoku' | 'wordle' | 'situations' | 'quiz' | 'profile'
 
 export interface User {
   id: number
@@ -124,4 +124,35 @@ export interface SituationCheckResponse {
     }
   >
   explanation: string
+}
+
+
+export interface ProfileStatsResponse {
+  is_authenticated: boolean
+  games_played: number
+  wins_count: number
+  win_rate_pct: number
+  accuracy_pct: number
+  avg_solve_time_sec: number
+  best_solve_time_sec: number | null
+  intellect_rating: number
+  current_streak_days: number
+  by_game: {
+    sudoku: { played: number; wins: number }
+    wordle: { played: number; wins: number }
+    situations: { played: number; wins: number }
+    quiz: { completed: number; recommended_profession: string | null }
+  }
+}
+
+export interface OpportunityItem {
+  id: number
+  title: string
+  company: string
+  kind: string
+  direction: string
+  work_format: string
+  stack: string[]
+  description: string
+  min_rating: number
 }

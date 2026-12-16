@@ -4,7 +4,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.models import SituationCase, WordlePuzzle
+from app.models.models import Opportunity, SituationCase, WordlePuzzle
 
 WORDLE_DATA: list[dict[str, str]] = [
     {
@@ -192,3 +192,89 @@ def seed_situations(db: Session) -> dict[str, int]:
             existing.explanation = item["explanation"]
     db.commit()
     return {"situations_created": created, "total_situations": len(SITUATIONS_DATA)}
+
+
+OPPORTUNITIES_DATA: list[dict[str, Any]] = [
+    {
+        "title": "Практика в Студенческой ИТ-лаборатории «Проектим»",
+        "company": "ИТ-лаборатория «Проектим»",
+        "kind": "Практика",
+        "direction": "Командная разработка",
+        "work_format": "Омск • Очно / Гибрид",
+        "stack": ["Python", "React", "Git", "Docker", "QA"],
+        "description": "Практико-ориентированный образовательный проект: работа в студенческой команде над реальным ИТ-продуктом от ТЗ до релиза с наставником.",
+        "min_rating": 1000,
+    },
+    {
+        "title": "Стажировка: Frontend / Мобильная разработка",
+        "company": "Effective",
+        "kind": "Стажировка",
+        "direction": "Frontend / Mobile",
+        "work_format": "Омск • Гибрид",
+        "stack": ["TypeScript", "React", "Flutter", "ОС Аврора"],
+        "description": "Погружение в коммерческую разработку современных веб- и мобильных приложений (включая кроссплатформенные решения и адаптацию под ОС Аврора).",
+        "min_rating": 1025,
+    },
+    {
+        "title": "Junior-разработчик геопорталов (Geometa)",
+        "company": "Gems development",
+        "kind": "Вакансия",
+        "direction": "Backend / Аналитика",
+        "work_format": "Омск • Офис / Гибрид",
+        "stack": ["PostgreSQL", "Python / C#", "GIS", "REST API"],
+        "description": "Разработка публичных карт, геопорталов и картографических сервисов на базе собственной платформы Geometa.",
+        "min_rating": 1050,
+    },
+    {
+        "title": "Стажировка: UX/UI, Web-разработка и 1С-интеграции",
+        "company": "Аддамант",
+        "kind": "Стажировка",
+        "direction": "Веб и 1С",
+        "work_format": "Омск • Офис / Гибрид",
+        "stack": ["UX/UI", "Web", "1С:Предприятие", "Интеграции"],
+        "description": "Участие в проектах по созданию корпоративных веб-сервисов, проектированию интерфейсов и интеграции с платформой 1С.",
+        "min_rating": 1025,
+    },
+    {
+        "title": "Junior-инженер полного цикла / AI-решения",
+        "company": "ИСС Арт / ASmart",
+        "kind": "Вакансия",
+        "direction": "Fullstack / AI",
+        "work_format": "Омск • Гибрид / Удалённо",
+        "stack": ["Python", "TypeScript", "ML / ИИ", "Сайты под ключ"],
+        "description": "Разработка ПО полного цикла — от анализа требований и ТЗ до развёртывания, а также создание сайтов под ключ и ИТ-решений для роста бизнеса в эпоху ИИ.",
+        "min_rating": 1075,
+    },
+]
+
+
+def seed_opportunities(db: Session) -> dict[str, int]:
+    """Идемпотентно наполняет таблицу opportunities (5 возможностей в Омске)."""
+    created = 0
+    for item in OPPORTUNITIES_DATA:
+        existing = db.execute(select(Opportunity).where(Opportunity.title == item["title"])).scalar_one_or_none()
+        stack_str = json.dumps(item["stack"], ensure_ascii=False)
+        if existing is None:
+            db.add(
+                Opportunity(
+                    title=item["title"],
+                    company=item["company"],
+                    kind=item["kind"],
+                    direction=item["direction"],
+                    work_format=item["work_format"],
+                    stack_json=stack_str,
+                    description=item["description"],
+                    min_rating=item["min_rating"],
+                )
+            )
+            created += 1
+        else:
+            existing.company = item["company"]
+            existing.kind = item["kind"]
+            existing.direction = item["direction"]
+            existing.work_format = item["work_format"]
+            existing.stack_json = stack_str
+            existing.description = item["description"]
+            existing.min_rating = item["min_rating"]
+    db.commit()
+    return {"opportunities_created": created, "total_opportunities": len(OPPORTUNITIES_DATA)}
