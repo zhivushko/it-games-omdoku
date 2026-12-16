@@ -1,6 +1,9 @@
+import base64
 import json
 import logging
 import os
+import smtplib
+from email.message import EmailMessage
 from typing import Any, Optional
 
 import httpx
@@ -25,7 +28,7 @@ def _parse_mcp_response(resp: httpx.Response) -> dict[str, Any]:
 
 
 def _pick_send_tool(tools: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
-    """Находит инструмент отправки письма в списке инструментов MCP Яндекс Почты."""
+    """Находит инструмент отправки письма в списке инструментов MCP."""
     preferred = os.getenv("YANDEX_MAIL_MCP_TOOL", "").strip()
     if preferred:
         for tool in tools:
@@ -60,12 +63,7 @@ def _build_tool_arguments(tool: dict[str, Any], to_email: str, subject: str, bod
     else:
         args["to"] = to_email
 
-    if "subject" in props:
-        args["subject"] = subject
-    elif "title" in props:
-        args["title"] = subject
-    else:
-        args["subject"] = subject
+    args["subject"] = subject
 
     if "body" in props:
         args["body"] = body
@@ -81,30 +79,43 @@ def _build_tool_arguments(tool: dict[str, Any], to_email: str, subject: str, bod
     return args
 
 
-def send_login_code(to_email: str, code: str) -> dict[str, Any]:
-    """
-    Отправляет 6-значный код входа через HTTP MCP-сервер Яндекс Почты.
-    Если OAuth-токен не задан (плейсхолдер), работает в dev-режиме с выводом кода в лог.
-    """
-    mcp_url = os.getenv("YANDEX_MAIL_MCP_URL", DEFAULT_MCP_URL).strip() or DEFAULT_MCP_URL
-    token = os.getenv("YANDEX_MAIL_OAUTH_TOKEN", "").strip()
+def _send_via_yandex_smtp(
+    from_email: str,
+    to_email: str,
+    subject: str,
+    body: str,
+    app_password: str = "",
+    oauth_token: str = "",
+) -> dict[str, Any]:
+    """Отправляет письмо через smtp.yandex.ru:465 (пароль приложения или OAuth2 XOAUTH2)."""
+    msg = EmailMessage()
+    msg["From"] = from_email
+    msg["To"] = to_email
+    msg["Subject"] = subject
+    msg.set_content(body)
 
-    if not token or token == PLACEHOLDER_TOKEN:
-        logger.warning("[DEV] YANDEX_MAIL_OAUTH_TOKEN не задан. Код для %s: %s", to_email, code)
-        return {"delivery": "dev_fallback", "dev_code": code}
+    with smtplib.SMTP_SSL("smtp.yandex.ru", 465, timeout=15) as server:
+        if app_password:
+            server.login(from_email, app_password)
+            method = "yandex_smtp_password"
+        else:
+            auth_str = f"user={from_email}\x01auth=Bearer {oauth_token}\x01\x01"
+            b64_auth = base64.b64encode(auth_str.encode("utf-8")).decode("ascii")
+            code, resp = server.docmd("AUTH", f"XOAUTH2 {b64_auth}")
+            if code != 235:
+                raise RuntimeError(f"SMTP XOAUTH2 error {code}: {resp!r}")
+            method = "yandex_smtp_xoauth2"
+        server.send_message(msg)
+    return {"delivery": method}
 
-    subject = "Код входа в «Омскодоку: Пасьянс»"
-    body = (
-        f"Ваш одноразовый код для входа в «Омскодоку: Пасьянс»: {code}\n\n"
-        "Код действителен 10 минут. Если вы не запрашивали вход, просто проигнорируйте это письмо."
-    )
 
+def _try_send_via_mcp(mcp_url: str, token: str, to_email: str, subject: str, body: str) -> Optional[dict[str, Any]]:
+    """Пытается отправить письмо через MCP, если сервер предоставляет инструмент отправки."""
     headers = {
         "Authorization": f"OAuth {token}",
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
     }
-
     with httpx.Client(timeout=15.0) as client:
         init_resp = client.post(
             mcp_url,
@@ -133,10 +144,12 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
         tools_resp.raise_for_status()
         tools_data = _parse_mcp_response(tools_resp)
         tools = (tools_data.get("result") or {}).get("tools") or []
+        tool_names = [t.get("name") for t in tools]
+        logger.info("Доступные инструменты MCP Яндекс Почты: %s", tool_names)
 
         tool = _pick_send_tool(tools)
         if not tool:
-            raise RuntimeError("В MCP Яндекс Почты не найден инструмент отправки писем")
+            return None
 
         args = _build_tool_arguments(tool, to_email, subject, body)
         call_resp = client.post(
@@ -153,5 +166,50 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
         call_data = _parse_mcp_response(call_resp)
         if "error" in call_data:
             raise RuntimeError(f"Ошибка MCP Яндекс Почты: {call_data['error']}")
+        return {"delivery": "yandex_mcp", "tool": tool["name"]}
 
-    return {"delivery": "yandex_mcp", "tool": tool["name"]}
+
+def send_login_code(to_email: str, code: str) -> dict[str, Any]:
+    """
+    Отправляет 6-значный код входа:
+    1) Если задан YANDEX_MAIL_USER + (YANDEX_MAIL_APP_PASSWORD или OAuth-токен) -> smtp.yandex.ru:465.
+    2) Иначе пробует MCP Яндекс Почты (если на сервере есть send-инструмент).
+    3) Если MCP Яндекс 360 ограничивает отправку (только чтение/черновики) или токен не задан -> dev_fallback.
+    """
+    mcp_url = os.getenv("YANDEX_MAIL_MCP_URL", DEFAULT_MCP_URL).strip() or DEFAULT_MCP_URL
+    token = os.getenv("YANDEX_MAIL_OAUTH_TOKEN", "").strip()
+    from_email = os.getenv("YANDEX_MAIL_USER", "").strip()
+    app_password = os.getenv("YANDEX_MAIL_APP_PASSWORD", "").strip()
+
+    subject = "Код входа в «Омскодоку: Пасьянс»"
+    body = (
+        f"Ваш одноразовый код для входа в «Омскодоку: Пасьянс»: {code}\n\n"
+        "Код действителен 10 минут. Если вы не запрашивали вход, просто проигнорируйте это письмо."
+    )
+
+    if from_email and (app_password or (token and token != PLACEHOLDER_TOKEN)):
+        return _send_via_yandex_smtp(
+            from_email=from_email,
+            to_email=to_email,
+            subject=subject,
+            body=body,
+            app_password=app_password,
+            oauth_token=token if token != PLACEHOLDER_TOKEN else "",
+        )
+
+    if token and token != PLACEHOLDER_TOKEN:
+        mcp_result = _try_send_via_mcp(mcp_url, token, to_email, subject, body)
+        if mcp_result is not None:
+            return mcp_result
+        logger.warning(
+            "MCP %s не предоставляет инструмент прямой отправки (только чтение/черновики). "
+            "Для реальной отправки задайте YANDEX_MAIL_USER и YANDEX_MAIL_APP_PASSWORD в .env. "
+            "[DEV] Код для %s: %s",
+            mcp_url,
+            to_email,
+            code,
+        )
+        return {"delivery": "dev_fallback", "dev_code": code}
+
+    logger.warning("[DEV] YANDEX_MAIL_OAUTH_TOKEN не задан. Код для %s: %s", to_email, code)
+    return {"delivery": "dev_fallback", "dev_code": code}

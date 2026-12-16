@@ -23,7 +23,7 @@ export interface EmailCodeRequestResponse {
   status: string
   email: string
   expires_in_sec: number
-  delivery: 'yandex_mcp' | 'dev_fallback'
+  delivery: 'yandex_mcp' | 'yandex_smtp_password' | 'yandex_smtp_xoauth2' | 'dev_fallback'
   dev_code?: string
 }
 
