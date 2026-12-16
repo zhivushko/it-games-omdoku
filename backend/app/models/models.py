@@ -134,3 +134,35 @@ class SituationCase(Base):
     cards_json: Mapped[str] = mapped_column(Text, nullable=False)
     solution_json: Mapped[str] = mapped_column(Text, nullable=False)
     explanation: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class GameActivity(Base):
+    """Журнал завершённых игр (Wordle, Ситуации, Тест) для единого рейтинга интеллекта."""
+
+    __tablename__ = "game_activity"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    game_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    is_win: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    meta_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class Opportunity(Base):
+    """Вакансии, стажировки и практики в ИТ-экосистеме Омска («Мои возможности»)."""
+
+    __tablename__ = "opportunities"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    company: Mapped[str] = mapped_column(String(150), nullable=False)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)  # Стажировка / Практика / Вакансия
+    direction: Mapped[str] = mapped_column(String(80), nullable=False)
+    work_format: Mapped[str] = mapped_column(String(80), nullable=False)
+    stack_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    min_rating: Mapped[int] = mapped_column(Integer, nullable=False, default=1000)
