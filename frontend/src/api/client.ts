@@ -120,6 +120,24 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  requestEmailCode: (payload: { email: string; full_name?: string }) =>
+    request<{
+      status: string
+      email: string
+      expires_in_sec: number
+      delivery: 'yandex_mcp' | 'dev_fallback'
+      dev_code?: string
+    }>('/api/auth/email/request-code', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  verifyEmailCode: (payload: { email: string; code: string }) =>
+    request<LoginResponse>('/api/auth/email/verify-code', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   getUsers: () => request<UsersListResponse>('/api/users'),
 
   createUser: (payload: CreateUserRequest) =>

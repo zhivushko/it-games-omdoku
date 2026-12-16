@@ -31,6 +31,7 @@ interface AuthContextValue {
   role: UserRole
   isAuthenticated: boolean
   login: (username: string, password: string) => Promise<void>
+  verifyEmailLogin: (email: string, code: string) => Promise<void>
   logout: () => void
 }
 
@@ -57,6 +58,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(response.user)
   }
 
+  const verifyEmailLogin = async (email: string, code: string) => {
+    const response = await api.verifyEmailCode({ email: email.trim(), code: code.trim() })
+    if (!response.access_token || !response.user) {
+      throw new Error(response.message || 'Неверный ответ сервера при проверке кода')
+    }
+    setStoredToken(response.access_token)
+    saveStoredUser(response.user)
+    setUser(response.user)
+  }
+
   const logout = () => {
     setStoredToken(null)
     saveStoredUser(null)
@@ -70,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role,
         isAuthenticated: Boolean(user),
         login,
+        verifyEmailLogin,
         logout,
       }}
     >
@@ -88,6 +100,7 @@ export function useAuth(): AuthContextValue {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   guest: 'Гость',
+  player: 'Игрок',
   partner: 'Партнёр',
   moderator: 'Модератор',
   admin: 'Администратор',
