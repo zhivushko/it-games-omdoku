@@ -2605,3 +2605,340 @@ body {
     display: none;
   }
 }
+
+
+/* =====================================================================
+   Адаптивная мобильная вёрстка + Bottom-Sheet список выбора карточек
+   ===================================================================== */
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.app-shell {
+  overflow-x: clip;
+}
+
+/* Card Picker Modal / Mobile Bottom Sheet */
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.picker-sheet-card {
+  width: min(520px, 100%);
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  animation: sheetSlideUp 0.22s ease-out;
+}
+
+.picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+  margin-top: 0.25rem;
+}
+
+.picker-list-item {
+  width: 100%;
+  text-align: left;
+}
+
+.picker-list-item:active {
+  transform: scale(0.98);
+  border-color: var(--yellow-border) !important;
+}
+
+@media (max-width: 768px) {
+  .modal-backdrop--sheet {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .picker-sheet-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 76vh;
+    border-radius: 20px 20px 0 0 !important;
+    border-bottom: none !important;
+    padding: 1.15rem 1rem 1.4rem !important;
+  }
+
+  .sudoku-layout {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Compact sticky header on phones */
+  .header-inner {
+    padding: 0.6rem 0.8rem !important;
+    gap: 0.55rem !important;
+  }
+
+  .brand-logo {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+  }
+
+  .brand-title {
+    font-size: 1.15rem !important;
+  }
+
+  .brand-subtitle {
+    display: none !important;
+  }
+
+  .auth-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.45rem !important;
+  }
+
+  .role-pill {
+    font-size: 0.74rem !important;
+    padding: 0.28rem 0.6rem !important;
+    max-width: 64%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .main-nav-inner {
+    padding: 0 0.5rem !important;
+    gap: 0.15rem !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .main-nav-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-tab {
+    padding: 0.62rem 0.72rem !important;
+    font-size: 0.82rem !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Main content & panels */
+  .page-main {
+    padding: 0.9rem 0.65rem 2.2rem !important;
+  }
+
+  .page-header-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.75rem !important;
+  }
+
+  .page-title {
+    font-size: 1.25rem !important;
+    line-height: 1.25;
+  }
+
+  .page-subtitle {
+    font-size: 0.84rem !important;
+  }
+
+  .panel {
+    padding: 0.85rem !important;
+    border-radius: 14px !important;
+  }
+
+  .panel-header {
+    gap: 0.5rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+
+  .panel-title {
+    font-size: 1rem !important;
+  }
+
+  /* Horizontal scrollable variant chips */
+  .variant-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.2rem;
+  }
+
+  .variant-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.78rem !important;
+    padding: 0.38rem 0.7rem !important;
+  }
+
+  /* 3x3 Sudoku Grid — strict mobile fit with zero overflow */
+  .sudoku-board {
+    grid-template-columns: 72px repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.35rem !important;
+    width: 100%;
+  }
+
+  .sudoku-corner,
+  .sudoku-col-header,
+  .sudoku-row-header {
+    font-size: 0.65rem !important;
+    line-height: 1.18 !important;
+    padding: 0.42rem 0.24rem !important;
+    border-radius: 9px !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    hyphens: auto;
+    min-width: 0;
+  }
+
+  .sudoku-cell {
+    min-height: 82px !important;
+    padding: 0.36rem 0.22rem !important;
+    gap: 0.2rem !important;
+    border-radius: 10px !important;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .sudoku-cell-title {
+    font-size: 0.66rem !important;
+    line-height: 1.16 !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .sudoku-cell-domain {
+    font-size: 0.56rem !important;
+    line-height: 1.1 !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .sudoku-cell-placeholder {
+    font-size: 0.64rem !important;
+    line-height: 1.15;
+  }
+
+  .card-icon-badge--ok {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  /* Wordle mobile fit */
+  .wordle-board {
+    gap: 0.35rem !important;
+  }
+
+  .wordle-row {
+    gap: 0.35rem !important;
+  }
+
+  .wordle-tile {
+    width: 50px !important;
+    height: 50px !important;
+    font-size: 1.35rem !important;
+    border-radius: 10px !important;
+  }
+
+  .wordle-keyboard {
+    gap: 0.3rem !important;
+    width: 100%;
+  }
+
+  .wordle-kb-row {
+    gap: 3px !important;
+    width: 100%;
+    flex-wrap: nowrap !important;
+  }
+
+  .wordle-key {
+    min-width: 0 !important;
+    flex: 1 1 0;
+    max-width: 34px;
+    height: 40px !important;
+    padding: 0 2px !important;
+    font-size: 0.76rem !important;
+    border-radius: 7px !important;
+  }
+
+  .wordle-key--wide {
+    flex: 1.75 1 0 !important;
+    max-width: 62px !important;
+    font-size: 0.68rem !important;
+  }
+
+  /* Home page mobile */
+  .home-stage {
+    gap: 1.35rem;
+    padding: 0;
+  }
+
+  .home-hero {
+    padding: 1.25rem 1rem !important;
+    gap: 1.25rem !important;
+    border-radius: 16px;
+  }
+
+  .home-hero-title {
+    font-size: 1.65rem !important;
+  }
+
+  .home-hero-desc {
+    font-size: 0.9rem !important;
+  }
+
+  .home-hero-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .home-hero-metrics {
+    gap: 0.85rem;
+  }
+
+  .home-metric-val {
+    font-size: 1.12rem;
+  }
+
+  .dice-stage {
+    min-height: 205px;
+    gap: 0.85rem;
+  }
+
+  .home-modes-grid,
+  .stats-grid,
+  .profile-games-grid,
+  .opportunities-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .home-ecosystem-card {
+    padding: 1.15rem 1rem !important;
+    border-radius: 16px;
+  }
+
+  .cyber-robot {
+    width: 44px;
+    height: 44px;
+    opacity: 0.4;
+  }
+}

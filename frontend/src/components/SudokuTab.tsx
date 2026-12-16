@@ -31,6 +31,12 @@ export function SudokuTab() {
   const [factQueue, setFactQueue] = useState<CompletedFact[]>([])
   const activeFact = factQueue[0] ?? null
 
+  // Mobile / quick card picker modal when tapping an empty cell
+  const [pickerCell, setPickerCell] = useState<{ row: number; col: number } | null>(null)
+
+  const isMobileViewport = () =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+
   const loadGrid = useCallback(async (opts?: { grid_id?: number; exclude_grid_id?: number }) => {
     setLoading(true)
     setError(null)
@@ -42,7 +48,8 @@ export function SudokuTab() {
       setGridsList(listRes.items)
       setGrid(gridRes)
       setPlacedCards({})
-      setSelectedCardId(gridRes.deck[0]?.id ?? null)
+      setSelectedCardId(isMobileViewport() ? null : (gridRes.deck[0]?.id ?? null))
+      setPickerCell(null)
       setGameStatus('in_progress')
       setLastMove(null)
       setFactQueue([])
@@ -118,7 +125,7 @@ export function SudokuTab() {
         const nextRemaining = grid.deck.filter(
           (item) => item.id !== card.id && !Object.values(nextPlaced).some((p) => p.id === item.id),
         )
-        setSelectedCardId(nextRemaining[0]?.id ?? null)
+        setSelectedCardId(isMobileViewport() ? null : (nextRemaining[0]?.id ?? null))
 
         if (result.completed_facts && result.completed_facts.length > 0) {
           setFactQueue((prev) => [...prev, ...result.completed_facts!])
@@ -233,7 +240,14 @@ export function SudokuTab() {
                         key={cellKey}
                         type="button"
                         className={`sudoku-cell ${placed ? 'sudoku-cell--filled card-pop' : ''} ${isWrong ? 'sudoku-cell--wrong' : ''} ${!placed && selectedCard ? 'sudoku-cell--selectable' : ''}`}
-                        onClick={() => void handlePlaceCard(rowIdx, colIdx)}
+                        onClick={() => {
+                          if (placed || submittingMove || gameStatus !== 'in_progress') return
+                          if (isMobileViewport() || !selectedCard) {
+                            setPickerCell({ row: rowIdx, col: colIdx })
+                          } else {
+                            void handlePlaceCard(rowIdx, colIdx)
+                          }
+                        }}
                         onDragOver={(e) => {
                           if (!placed && gameStatus === 'in_progress') e.preventDefault()
                         }}
@@ -254,7 +268,9 @@ export function SudokuTab() {
                             <span className="sudoku-cell-domain">{placed.it_domain}</span>
                           </>
                         ) : (
-                          <span className="sudoku-cell-placeholder">{selectedCard ? '+ Поставить' : 'Пусто'}</span>
+                          <span className="sudoku-cell-placeholder">
+                            {selectedCard ? '+ Поставить' : '+ Выбрать'}
+                          </span>
                         )}
                       </button>
                     )
@@ -326,6 +342,65 @@ export function SudokuTab() {
           </p>
         )}
       </section>
+
+      {/* Card Picker Sheet/Modal for Mobile & Quick Selection */}
+      {pickerCell && grid && (
+        <div
+          className="modal-backdrop modal-backdrop--sheet"
+          onClick={() => setPickerCell(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Выбор карточки для ячейки"
+        >
+          <div className="modal-card picker-sheet-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <span className="pill-counter" style={{ marginBottom: '0.4rem', display: 'inline-block' }}>
+                  Выберите карточку
+                </span>
+                <h3 className="modal-title" style={{ fontSize: '1.05rem' }}>
+                  {grid.row_cats[pickerCell.row]} × {grid.col_cats[pickerCell.col]}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setPickerCell(null)}
+                aria-label="Закрыть"
+              >
+                ✕
+              </button>
+            </div>
+
+            {remainingDeck.length === 0 ? (
+              <div className="empty-state">Все карточки уже расставлены!</div>
+            ) : (
+              <div className="picker-list">
+                {remainingDeck.map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className="deck-card picker-list-item"
+                    disabled={submittingMove}
+                    onClick={() => {
+                      const target = pickerCell
+                      setPickerCell(null)
+                      void handlePlaceCard(target.row, target.col, card)
+                    }}
+                  >
+                    <div className="deck-card-row">
+                      <span className="card-icon-badge">
+                        <DomainIcon domain={card.title} size={18} />
+                      </span>
+                      <div className="deck-card-title">{card.title}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Fact Modal on Row/Column Completion */}
       {activeFact && (
