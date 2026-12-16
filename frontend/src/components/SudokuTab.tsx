@@ -11,6 +11,7 @@ import type {
 
 interface SudokuTabProps {
   onNavigateToEvents?: (topic: string) => void
+  onOpenAuth?: () => void
 }
 
 interface LastMoveInfo extends SudokuMoveResponse {
@@ -35,8 +36,8 @@ function formatSeconds(sec: number | null | undefined): string {
   return mins > 0 ? `${mins} м ${rem} с` : `${rem} с`
 }
 
-export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
-  const { role } = useAuth()
+export function SudokuTab({ onNavigateToEvents, onOpenAuth }: SudokuTabProps) {
+  const { user, role, isAuthenticated } = useAuth()
 
   const [daily, setDaily] = useState<DailySudokuResponse | null>(null)
   const [stats, setStats] = useState<UserStats | null>(null)
@@ -90,6 +91,13 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
   useEffect(() => {
     void loadDaily()
   }, [loadDaily])
+
+  useEffect(() => {
+    api
+      .getSudokuStats()
+      .then((res) => setStats(res))
+      .catch(() => {})
+  }, [user?.id])
 
   const placedCardIds = useMemo(
     () => new Set(Object.values(placedCards).map((card) => card.id)),
@@ -434,9 +442,20 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h3 className="panel-title">Статистика игрока</h3>
-            <p className="modal-subtitle">Прогресс, скорость решения и рейтинг интеллекта</p>
+            <h3 className="panel-title">
+              {isAuthenticated ? `Статистика аккаунта • ${user?.full_name || user?.username}` : 'Статистика аккаунта'}
+            </h3>
+            <p className="modal-subtitle">
+              {isAuthenticated
+                ? `Учётная запись: ${user?.username} — прогресс, точность и рейтинг интеллекта`
+                : 'Войдите по почте, чтобы сохранять партии, точность ходов и личный рейтинг'}
+            </p>
           </div>
+          {!isAuthenticated && onOpenAuth && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={onOpenAuth}>
+              Войти по почте
+            </button>
+          )}
           {onNavigateToEvents && (
             <button
               type="button"
@@ -458,6 +477,14 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
             <div className="stat-value">
               {stats?.wins_count ?? 0} / {stats?.games_played ?? 0}
             </div>
+          </div>
+          <div className="stat-tile">
+            <div className="stat-label">Процент побед</div>
+            <div className="stat-value">{stats?.win_rate_pct !== undefined ? `${stats.win_rate_pct}%` : '—'}</div>
+          </div>
+          <div className="stat-tile">
+            <div className="stat-label">Точность ходов</div>
+            <div className="stat-value">{stats?.accuracy_pct !== undefined ? `${stats.accuracy_pct}%` : '—'}</div>
           </div>
           <div className="stat-tile">
             <div className="stat-label">Среднее время</div>

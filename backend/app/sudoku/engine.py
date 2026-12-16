@@ -1,5 +1,6 @@
 import json
 import random
+import time
 
 from fastapi import HTTPException
 
@@ -89,7 +90,16 @@ def evaluate(db, move, rows, cols, cards):
 
     db.execute("""INSERT INTO session_moves(session_id,card_id,cell_row,cell_col,is_correct)
                   VALUES(?,?,?,?,?)""", (move.session_id, move.card_id, *cell, not reason))
-    db.execute("UPDATE game_sessions SET moves_count=moves_count+1,status=? WHERE id=?",
-               (status, move.session_id))
+    if status in ("won", "deadlock"):
+        row = db.execute("SELECT started_at FROM game_sessions WHERE id=?", (move.session_id,)).fetchone()
+        started = row["started_at"] if row and row["started_at"] else None
+        elapsed = max(1, int(time.time()) - int(started)) if started else 0
+        db.execute(
+            "UPDATE game_sessions SET moves_count=moves_count+1, status=?, solve_time_sec=? WHERE id=?",
+            (status, elapsed, move.session_id),
+        )
+    else:
+        db.execute("UPDATE game_sessions SET moves_count=moves_count+1, status=? WHERE id=?",
+                   (status, move.session_id))
     return {"is_correct": not reason, "explanation": reason + (card["explanation"] or ""),
             "game_status": status, "it_domain": card["it_domain"]}

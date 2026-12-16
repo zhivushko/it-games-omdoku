@@ -28,7 +28,7 @@ function AppContent() {
       />
 
       <main className="page-main">
-        {activeTab === 'sudoku' && <SudokuTab />}
+        {activeTab === 'sudoku' && <SudokuTab onOpenAuth={() => setAuthModalOpen(true)} />}
       </main>
 
       <footer className="site-footer">
