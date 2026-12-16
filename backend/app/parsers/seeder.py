@@ -3,31 +3,23 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from app.models.database import SessionLocal, init_db
-from app.parsers.companies_csv import ensure_default_rating_weights, sync_companies_from_csv
-from app.parsers.events_docx import seed_events_from_docx
+from app.parsers.seed_games import seed_situations, seed_wordle
 from app.parsers.seed_sudoku import seed_sudoku
 
 
 def seed_all(db: Optional[Session] = None) -> dict[str, Any]:
-    """
-    Initialize database tables and run all startup seeders idempotently:
-    - default rating_weights
-    - events from Приложение 1.docx
-    - Omsk active IT companies from Приложение 2.csv
-    - 2 solvable 3x3 sudoku grids and 18 approved cards
-    """
+    """Инициализирует БД и сидеры всех игровых режимов «ОмДоку» (5 сеток, 5 Wordle, 5 Ситуаций)."""
     init_db()
     owns_session = db is None
     session = db or SessionLocal()
     try:
-        ensure_default_rating_weights(session)
-        events_inserted = seed_events_from_docx(session)
-        companies_result = sync_companies_from_csv(session)
         sudoku_result = seed_sudoku(session)
+        wordle_result = seed_wordle(session)
+        situations_result = seed_situations(session)
         return {
-            "events_inserted": events_inserted,
-            "companies": companies_result,
             "sudoku": sudoku_result,
+            "wordle": wordle_result,
+            "situations": situations_result,
         }
     finally:
         if owns_session:

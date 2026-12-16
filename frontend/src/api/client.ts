@@ -1,27 +1,19 @@
 import type {
-  CompaniesListResponse,
-  CreateSudokuCardRequest,
-  CreateUserRequest,
-  DailySudokuResponse,
-  EventFilters,
-  EventItem,
-  EventPayload,
-  EventsListResponse,
   HealthResponse,
-  LoginRequest,
-  LoginResponse,
-  RatingWeights,
-  RatingWeightsResponse,
-  SudokuCard,
+  SituationCaseItem,
+  SituationCheckResponse,
+  SudokuGridResponse,
+  SudokuGridSummary,
   SudokuMoveRequest,
   SudokuMoveResponse,
-  UploadEventsResponse,
   User,
-  UsersListResponse,
   UserStats,
+  WordleCheckResponse,
+  WordlePuzzleItem,
 } from '../types/api'
 
-const TOKEN_STORAGE_KEY = 'omskodoku_token'
+const TOKEN_STORAGE_KEY = 'omdoku_token'
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 
 export function getStoredToken(): string | null {
   try {
@@ -39,7 +31,7 @@ export function setStoredToken(token: string | null): void {
       localStorage.removeItem(TOKEN_STORAGE_KEY)
     }
   } catch {
-    // Ignore storage errors in restricted environments
+    // Ignore storage errors
   }
 }
 
@@ -63,17 +55,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  const isFormData = options.body instanceof FormData
-  if (!isFormData && options.body && !headers.has('Content-Type')) {
+  if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
   let response: Response
   try {
-    response = await fetch(path, {
-      ...options,
-      headers,
-    })
+    response = await fetch(`${API_BASE}${path}`, { ...options, headers })
   } catch {
     throw new ApiError(0, 'Не удалось подключиться к серверу API')
   }
@@ -88,106 +76,32 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         ? typeof data.detail === 'string'
           ? data.detail
           : JSON.stringify(data.detail)
-        : data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
-          ? data.message
-          : typeof data === 'string' && data
-            ? data
-            : `Ошибка HTTP ${response.status}`
+        : typeof data === 'string' && data
+          ? data
+          : `Ошибка HTTP ${response.status}`
     throw new ApiError(response.status, detail, detail)
   }
 
   return data as T
 }
 
-function buildQuery(params: Record<string, string | undefined>): string {
-  const searchParams = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value && value.trim()) {
-      searchParams.set(key, value.trim())
-    }
-  })
-  const query = searchParams.toString()
-  return query ? `?${query}` : ''
-}
-
 export const api = {
   health: () => request<HealthResponse>('/api/health'),
 
-  // Auth & Users
-  login: (payload: LoginRequest) =>
-    request<LoginResponse>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  me: () => request<{ user: User | { id: null; role: 'guest' } }>('/api/auth/me'),
 
-  getUsers: () => request<UsersListResponse>('/api/users'),
+  getYandexLoginUrl: () => `${API_BASE}/api/auth/yandex/login`,
 
-  createUser: (payload: CreateUserRequest) =>
-    request<User & { status?: string; message?: string }>('/api/users', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  // Сетка 3×3
+  getSudokuGrids: () => request<{ items: SudokuGridSummary[]; total: number }>('/api/sudoku/grids'),
 
-  // Events
-  getEvents: (filters: EventFilters = {}) => {
-    const query = buildQuery({
-      search: filters.search,
-      month_label: filters.month_label,
-      target_audience: filters.target_audience,
-      organizer: filters.organizer,
-      date_from: filters.date_from,
-      date_to: filters.date_to,
-    })
-    return request<EventsListResponse>(`/api/events${query}`)
+  getSudokuGrid: (params?: { grid_id?: number; exclude_grid_id?: number }) => {
+    const qs = new URLSearchParams()
+    if (params?.grid_id) qs.set('grid_id', String(params.grid_id))
+    if (params?.exclude_grid_id) qs.set('exclude_grid_id', String(params.exclude_grid_id))
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return request<SudokuGridResponse>(`/api/sudoku/grid${suffix}`)
   },
-
-  createEvent: (payload: EventPayload) =>
-    request<EventItem & { message?: string }>('/api/events', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
-  updateEvent: (id: number, payload: EventPayload) =>
-    request<EventItem & { message?: string }>(`/api/events/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
-
-  uploadEventsFile: (file: File) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return request<UploadEventsResponse>('/api/events/upload', {
-      method: 'POST',
-      body: formData,
-    })
-  },
-
-  getPendingEvents: () => request<EventsListResponse>('/api/events/pending'),
-
-  approveEvent: (id: number) =>
-    request<{ id: number; status: string; message?: string }>(`/api/events/${id}/approve`, {
-      method: 'PATCH',
-    }),
-
-  // Companies & Rating
-  getCompanies: () => request<CompaniesListResponse>('/api/companies'),
-
-  syncCompanies: () =>
-    request<{ synced_count?: number; total?: number; status?: string; message?: string }>(
-      '/api/companies/sync',
-      { method: 'POST' },
-    ),
-
-  getRatingWeights: () => request<RatingWeightsResponse>('/api/rating/weights'),
-
-  updateRatingWeights: (weights: RatingWeights) =>
-    request<RatingWeightsResponse>('/api/rating/weights', {
-      method: 'PUT',
-      body: JSON.stringify({ weights }),
-    }),
-
-  // Sudoku 3x3 & Stats
-  getDailySudoku: () => request<DailySudokuResponse>('/api/sudoku/daily'),
 
   makeSudokuMove: (payload: SudokuMoveRequest) =>
     request<SudokuMoveResponse>('/api/sudoku/move', {
@@ -197,14 +111,21 @@ export const api = {
 
   getSudokuStats: () => request<UserStats>('/api/sudoku/stats'),
 
-  createSudokuCard: (payload: CreateSudokuCardRequest) =>
-    request<SudokuCard & { message?: string }>('/api/sudoku/cards', {
+  // Wordle
+  getWordleList: () => request<{ items: WordlePuzzleItem[]; total: number }>('/api/games/wordle'),
+
+  checkWordleGuess: (puzzleId: number, guess: string, attempt: number) =>
+    request<WordleCheckResponse>(`/api/games/wordle/${puzzleId}/check`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ guess, attempt }),
     }),
 
-  approveSudokuCard: (id: number) =>
-    request<{ id: number; status: string; message?: string }>(`/api/sudoku/cards/${id}/approve`, {
-      method: 'PATCH',
+  // Ситуации
+  getSituations: () => request<{ items: SituationCaseItem[]; total: number }>('/api/games/situations'),
+
+  checkSituation: (caseId: number, answers: Record<string, string>) =>
+    request<SituationCheckResponse>(`/api/games/situations/${caseId}/check`, {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
     }),
 }

@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
-import { AdminTab } from './components/AdminTab'
-import { AuthModal } from './components/AuthModal'
-import { CompaniesTab } from './components/CompaniesTab'
-import { EventsTab } from './components/EventsTab'
 import { Header } from './components/Header'
+import { QuizTab } from './components/QuizTab'
+import { SituationsTab } from './components/SituationsTab'
 import { SudokuTab } from './components/SudokuTab'
+import { WordleTab } from './components/WordleTab'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import type { TabId } from './types/api'
 
 function AppContent() {
-  const { role } = useAuth()
-  const [activeTab, setActiveTab] = useState<TabId>('events')
-  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const { authError, clearAuthError } = useAuth()
+  const [activeTab, setActiveTab] = useState<TabId>('sudoku')
   const [apiConnected, setApiConnected] = useState<boolean | null>(null)
-  const [eventsTopicFilter, setEventsTopicFilter] = useState<string>('')
 
   useEffect(() => {
     api
@@ -23,45 +20,31 @@ function AppContent() {
       .catch(() => setApiConnected(false))
   }, [])
 
-  // Redirect off admin tab if user logs out or loses admin role
-  useEffect(() => {
-    if (activeTab === 'admin' && role !== 'admin') {
-      setActiveTab('events')
-    }
-  }, [activeTab, role])
-
-  const handleNavigateToEventsByTopic = (topic: string) => {
-    setEventsTopicFilter(topic)
-    setActiveTab('events')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
   return (
     <div className="app-shell">
-      <Header
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onOpenAuth={() => setAuthModalOpen(true)}
-        apiConnected={apiConnected}
-      />
+      <Header activeTab={activeTab} onSelectTab={setActiveTab} apiConnected={apiConnected} />
 
       <main className="page-main">
-        {activeTab === 'events' && (
-          <EventsTab
-            initialSearch={eventsTopicFilter}
-            onClearInitialSearch={() => setEventsTopicFilter('')}
-          />
+        {authError && (
+          <div
+            className="alert alert--error"
+            style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <span>{authError}</span>
+            <button type="button" className="icon-btn" onClick={clearAuthError} aria-label="Закрыть">
+              ✕
+            </button>
+          </div>
         )}
-        {activeTab === 'companies' && <CompaniesTab />}
-        {activeTab === 'sudoku' && <SudokuTab onNavigateToEvents={handleNavigateToEventsByTopic} />}
-        {activeTab === 'admin' && role === 'admin' && <AdminTab />}
+        {activeTab === 'sudoku' && <SudokuTab />}
+        {activeTab === 'wordle' && <WordleTab />}
+        {activeTab === 'situations' && <SituationsTab />}
+        {activeTab === 'quiz' && <QuizTab onNavigateTab={setActiveTab} />}
       </main>
 
       <footer className="site-footer">
-        Омскодоку: Пасьянс • Модуль Д • Команда № 13 • Платформа ИТ-мероприятий и рейтинга компаний Омской области
+        ОмДоку • Игровая платформа ИТ-профориентации Омской области
       </footer>
-
-      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </div>
   )
 }

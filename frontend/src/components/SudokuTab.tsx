@@ -1,30 +1,30 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import { DomainIcon } from './DomainIcon'
 import type {
-  CreateSudokuCardRequest,
-  DailySudokuResponse,
+  CompletedFact,
   SudokuCard,
+  SudokuGridResponse,
+  SudokuGridSummary,
   SudokuMoveResponse,
   UserStats,
 } from '../types/api'
-
-interface SudokuTabProps {
-  onNavigateToEvents: (topic: string) => void
-}
 
 interface LastMoveInfo extends SudokuMoveResponse {
   cardTitle: string
   sourceUrl?: string | null
 }
 
-const EMPTY_CARD_FORM: CreateSudokuCardRequest = {
-  title: '',
-  row_cat: '',
-  col_cat: '',
-  it_domain: '',
-  explanation: '',
-  source_url: '',
+const EMPTY_STATS: UserStats = {
+  games_played: 0,
+  wins_count: 0,
+  win_rate_pct: 0,
+  accuracy_pct: 0,
+  avg_solve_time_sec: 0,
+  best_solve_time_sec: null,
+  intellect_rating: 1000,
+  current_streak_days: 0,
 }
 
 function formatSeconds(sec: number | null | undefined): string {
@@ -35,15 +35,15 @@ function formatSeconds(sec: number | null | undefined): string {
   return mins > 0 ? `${mins} м ${rem} с` : `${rem} с`
 }
 
-export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
-  const { role } = useAuth()
+export function SudokuTab() {
+  const { user, isAuthenticated, loginWithYandex } = useAuth()
 
-  const [daily, setDaily] = useState<DailySudokuResponse | null>(null)
-  const [stats, setStats] = useState<UserStats | null>(null)
+  const [gridsList, setGridsList] = useState<SudokuGridSummary[]>([])
+  const [grid, setGrid] = useState<SudokuGridResponse | null>(null)
+  const [stats, setStats] = useState<UserStats>(EMPTY_STATS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const [sessionId, setSessionId] = useState<number>(1)
   const [placedCards, setPlacedCards] = useState<Record<string, SudokuCard>>({})
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
   const [wrongCellKey, setWrongCellKey] = useState<string | null>(null)
@@ -51,45 +51,52 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
   const [gameStatus, setGameStatus] = useState<'in_progress' | 'won' | 'deadlock'>('in_progress')
   const [lastMove, setLastMove] = useState<LastMoveInfo | null>(null)
 
-  // Moderator add card form state
-  const [cardForm, setCardForm] = useState<CreateSudokuCardRequest>(EMPTY_CARD_FORM)
-  const [creatingCard, setCreatingCard] = useState(false)
-  const [cardNotice, setCardNotice] = useState<{ type: 'success' | 'error'; text: string; createdCardId?: number } | null>(
-    null,
-  )
-  const [approvingCard, setApprovingCard] = useState(false)
+  // Pop-up modal for facts when completing a row or column (3/3)
+  const [factQueue, setFactQueue] = useState<CompletedFact[]>([])
+  const activeFact = factQueue[0] ?? null
 
-  const loadStats = useCallback(async () => {
-    try {
-      const data = await api.getSudokuStats()
-      setStats(data)
-    } catch {
-      // Keep previous stats if endpoint fails
+  const refreshStats = useCallback(async () => {
+    if (!isAuthenticated) {
+      setStats(EMPTY_STATS)
+      return
     }
-  }, [])
+    try {
+      const serverStats = await api.getSudokuStats()
+      setStats(serverStats)
+    } catch {
+      // ignore
+    }
+  }, [isAuthenticated])
 
-  const loadDaily = useCallback(async () => {
+  const loadGrid = useCallback(async (opts?: { grid_id?: number; exclude_grid_id?: number }) => {
     setLoading(true)
     setError(null)
     try {
-      const [dailyData, statsData] = await Promise.all([api.getDailySudoku(), api.getSudokuStats().catch(() => null)])
-      setDaily(dailyData)
-      setSessionId(dailyData.session_id ?? 1)
+      const [listRes, gridRes] = await Promise.all([
+        api.getSudokuGrids(),
+        api.getSudokuGrid(opts),
+      ])
+      setGridsList(listRes.items)
+      setGrid(gridRes)
       setPlacedCards({})
-      setSelectedCardId(null)
+      setSelectedCardId(gridRes.deck[0]?.id ?? null)
       setGameStatus('in_progress')
       setLastMove(null)
-      if (statsData) setStats(statsData)
+      setFactQueue([])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Не удалось загрузить пасьянс дня')
+      setError(err instanceof Error ? err.message : 'Не удалось загрузить сетку 3×3')
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    void loadDaily()
-  }, [loadDaily])
+    void loadGrid()
+  }, [loadGrid])
+
+  useEffect(() => {
+    void refreshStats()
+  }, [refreshStats, user?.id])
 
   const placedCardIds = useMemo(
     () => new Set(Object.values(placedCards).map((card) => card.id)),
@@ -97,8 +104,8 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
   )
 
   const remainingDeck = useMemo(
-    () => (daily?.deck ?? []).filter((card) => !placedCardIds.has(card.id)),
-    [daily, placedCardIds],
+    () => (grid?.deck ?? []).filter((card) => !placedCardIds.has(card.id)),
+    [grid, placedCardIds],
   )
 
   const selectedCard = useMemo(
@@ -106,16 +113,25 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
     [remainingDeck, selectedCardId],
   )
 
-  const activeTopic =
-    lastMove?.it_domain ||
-    selectedCard?.it_domain ||
-    daily?.deck?.[0]?.it_domain ||
-    daily?.row_cats?.[0] ||
-    'ИИ'
+  const completedRows = useMemo(() => {
+    const done = new Set<number>()
+    for (let r = 0; r < 3; r++) {
+      if (placedCards[`${r}-0`] && placedCards[`${r}-1`] && placedCards[`${r}-2`]) done.add(r)
+    }
+    return done
+  }, [placedCards])
+
+  const completedCols = useMemo(() => {
+    const done = new Set<number>()
+    for (let c = 0; c < 3; c++) {
+      if (placedCards[`0-${c}`] && placedCards[`1-${c}`] && placedCards[`2-${c}`]) done.add(c)
+    }
+    return done
+  }, [placedCards])
 
   const handlePlaceCard = async (row: number, col: number, cardOverride?: SudokuCard) => {
     const card = cardOverride ?? selectedCard
-    if (!daily || !card || submittingMove || gameStatus !== 'in_progress') return
+    if (!grid || !card || submittingMove || gameStatus !== 'in_progress') return
 
     const cellKey = `${row}-${col}`
     if (placedCards[cellKey]) return
@@ -124,40 +140,39 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
     setError(null)
     try {
       const result = await api.makeSudokuMove({
-        session_id: sessionId,
-        grid_id: daily.grid_id,
+        session_id: grid.session_id,
+        grid_id: grid.grid_id,
         card_id: card.id,
         cell_row: row,
         cell_col: col,
       })
 
-      if (result.session_id) {
-        setSessionId(result.session_id)
-      }
-
       setLastMove({
         ...result,
         cardTitle: card.title,
-        it_domain: result.it_domain || card.it_domain,
         sourceUrl: card.source_url,
       })
 
       if (result.is_correct) {
-        setPlacedCards((prev) => ({ ...prev, [cellKey]: card }))
-        setSelectedCardId(null)
+        const nextPlaced = { ...placedCards, [cellKey]: card }
+        setPlacedCards(nextPlaced)
+        const nextRemaining = grid.deck.filter(
+          (item) => item.id !== card.id && !Object.values(nextPlaced).some((p) => p.id === item.id),
+        )
+        setSelectedCardId(nextRemaining[0]?.id ?? null)
+
+        if (result.completed_facts && result.completed_facts.length > 0) {
+          setFactQueue((prev) => [...prev, ...result.completed_facts!])
+        }
       } else {
         setWrongCellKey(cellKey)
-        window.setTimeout(() => {
-          setWrongCellKey((prev) => (prev === cellKey ? null : prev))
-        }, 700)
+        window.setTimeout(() => setWrongCellKey(null), 500)
       }
 
-      if (result.game_status) {
-        setGameStatus(result.game_status)
-      }
+      setGameStatus(result.game_status)
 
-      if (result.game_status === 'won') {
-        void loadStats()
+      if ((result.game_status === 'won' || result.game_status === 'deadlock') && isAuthenticated) {
+        void refreshStats()
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка при проверке хода')
@@ -166,215 +181,172 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
     }
   }
 
-  const handleCreateCard = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!cardForm.title.trim() || !cardForm.row_cat.trim() || !cardForm.col_cat.trim()) {
-      setCardNotice({ type: 'error', text: 'Заполните название карточки, категорию строки и столбца.' })
-      return
-    }
-    setCreatingCard(true)
-    setCardNotice(null)
-    try {
-      const created = await api.createSudokuCard(cardForm)
-      if (created.status === 'stub') {
-        setCardNotice({ type: 'error', text: 'Эндпоинт создания карточки пока работает в режиме заглушки.' })
-      } else {
-        setCardNotice({
-          type: 'success',
-          text: `Карточка «${cardForm.title}» создана${created.id ? ` (ID: ${created.id})` : ''}.`,
-          createdCardId: created.id && created.status !== 'approved' ? created.id : undefined,
-        })
-        setCardForm(EMPTY_CARD_FORM)
-      }
-    } catch (err) {
-      setCardNotice({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Не удалось добавить карточку',
-      })
-    } finally {
-      setCreatingCard(false)
-    }
-  }
-
-  const handleApproveCard = async (cardId: number) => {
-    setApprovingCard(true)
-    try {
-      await api.approveSudokuCard(cardId)
-      setCardNotice({ type: 'success', text: `Карточка #${cardId} одобрена и доступна для генерации сеток.` })
-    } catch (err) {
-      setCardNotice({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Не удалось одобрить карточку',
-      })
-    } finally {
-      setApprovingCard(false)
-    }
-  }
-
-  const isStub = daily?.status === 'stub'
-  const hasGrid = Boolean(daily && daily.row_cats.length === 3 && daily.col_cats.length === 3)
-  const placedCount = Object.keys(placedCards).length
-
   return (
     <div className="stack-lg">
-      <div className="section-header">
+      <div className="page-header-row">
         <div>
-          <h2 className="section-title">Пасьянс дня 3×3</h2>
-          <p className="section-subtitle">
-            Расставьте 9 карточек ИТ-направлений Омска на пересечении категорий строк и столбцов.
-            {daily?.play_date ? ` Дата сетки: ${daily.play_date}.` : ''}
+          <h2 className="page-title">Сетка 3×3 • {grid?.title ?? 'Загрузка...'}</h2>
+          <p className="page-subtitle">
+            Расставьте 9 карточек на пересечении категорий. Закройте строку или столбец (3/3), чтобы открыть факт об ИТ в Омске!
           </p>
         </div>
-
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void loadDaily()} disabled={loading}>
-          {loading ? 'Загрузка...' : 'Начать заново / Обновить'}
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => void loadGrid({ exclude_grid_id: grid?.grid_id })}
+          disabled={loading}
+        >
+          Новая сетка ↻
         </button>
       </div>
 
-      {isStub && (
-        <div className="alert alert--info">
-          Бэкенд-роутер <code>/api/sudoku/daily</code> сейчас отвечает в режиме заглушки — после слияния бэкенд-веток здесь автоматически загрузится активная сетка 3×3 и колода из 9 карточек.
+      {/* Switcher between all 5 grid variants */}
+      {gridsList.length > 0 && (
+        <div className="variant-bar">
+          {gridsList.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`chip-btn ${grid?.grid_id === item.id ? 'chip-btn--active' : ''}`}
+              onClick={() => void loadGrid({ grid_id: item.id })}
+            >
+              #{idx + 1} {item.title}
+            </button>
+          ))}
         </div>
       )}
 
       {error && <div className="alert alert--error">{error}</div>}
 
       {gameStatus === 'won' && (
-        <div className="alert alert--success">
-          <strong>Поздравляем! Пасьянс дня 3×3 собран!</strong> Статистика игрока и рейтинг интеллекта обновлены.
+        <div className="alert alert--success" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span>🎉 Отлично! Вы полностью собрали сетку «{grid?.title}»!</span>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => void loadGrid({ exclude_grid_id: grid?.grid_id })}
+          >
+            Играть следующую сетку →
+          </button>
         </div>
       )}
 
       {gameStatus === 'deadlock' && (
-        <div className="alert alert--warning">
-          <strong>Тупиковая ситуация.</strong> Доступных верных ходов не осталось — нажмите «Начать заново», чтобы попробовать снова.
+        <div className="alert alert--warn">
+          Тупиковая ситуация (deadlock): для оставшихся карт нет доступных ячеек. Нажмите «Новая сетка».
         </div>
       )}
 
-      {/* Main Game Area: 3x3 Board + Deck on Right */}
       <div className="sudoku-layout">
+        {/* 3x3 Grid */}
         <section className="panel">
           <div className="panel-header">
             <h3 className="panel-title">Игровое поле 3×3</h3>
-            <span className="badge badge--nearest">Собрано: {placedCount} / 9</span>
+            <span className="pill-counter">Собрано: {Object.keys(placedCards).length} / 9</span>
           </div>
 
           {loading ? (
-            <div className="empty-state">
-              <h3>Загрузка сетки...</h3>
-              <p>Подготавливаем пасьянс дня 3×3.</p>
-            </div>
-          ) : !hasGrid ? (
-            <div className="empty-state">
-              <h3>Сетка 3×3 пока не загружена</h3>
-              <p>Ожидаем данные категорий строк, столбцов и колоды от сервера.</p>
-            </div>
-          ) : (
+            <div className="empty-state">Загрузка сетки 3×3...</div>
+          ) : grid && grid.row_cats.length === 3 && grid.col_cats.length === 3 ? (
             <div className="sudoku-board">
-              <div className="sudoku-corner">
-                <span>Строка ↓</span>
-                <span>Столбец →</span>
-              </div>
-
-              {daily!.col_cats.map((colCat, colIdx) => (
-                <div key={`col-${colIdx}`} className="sudoku-col-header">
+              <div className="sudoku-corner">Строка \ Столбец</div>
+              {grid.col_cats.map((colCat, colIdx) => (
+                <div
+                  key={`col-${colIdx}`}
+                  className={`sudoku-col-header ${completedCols.has(colIdx) ? 'sudoku-axis-header--done' : ''}`}
+                >
+                  {completedCols.has(colIdx) ? '✓ ' : ''}
                   {colCat}
                 </div>
               ))}
 
-              {daily!.row_cats.map((rowCat, rowIdx) => (
-                <div key={`row-group-${rowIdx}`} style={{ display: 'contents' }}>
-                  <div className="sudoku-row-header">{rowCat}</div>
-
-                  {daily!.col_cats.map((colCat, colIdx) => {
+              {grid.row_cats.map((rowCat, rowIdx) => (
+                <Fragment key={`row-${rowIdx}`}>
+                  <div
+                    className={`sudoku-row-header ${completedRows.has(rowIdx) ? 'sudoku-axis-header--done' : ''}`}
+                  >
+                    {completedRows.has(rowIdx) ? '✓ ' : ''}
+                    {rowCat}
+                  </div>
+                  {grid.col_cats.map((_, colIdx) => {
                     const cellKey = `${rowIdx}-${colIdx}`
                     const placed = placedCards[cellKey]
                     const isWrong = wrongCellKey === cellKey
-                    const canPlace = !placed && Boolean(selectedCard) && gameStatus === 'in_progress'
 
                     return (
                       <button
                         key={cellKey}
                         type="button"
-                        className={[
-                          'sudoku-cell',
-                          placed ? 'sudoku-cell--filled' : '',
-                          canPlace ? 'sudoku-cell--selectable' : '',
-                          isWrong ? 'sudoku-cell--wrong' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        disabled={Boolean(placed) || submittingMove}
+                        className={`sudoku-cell ${placed ? 'sudoku-cell--filled card-pop' : ''} ${isWrong ? 'sudoku-cell--wrong' : ''} ${!placed && selectedCard ? 'sudoku-cell--selectable' : ''}`}
                         onClick={() => void handlePlaceCard(rowIdx, colIdx)}
                         onDragOver={(e) => {
                           if (!placed && gameStatus === 'in_progress') e.preventDefault()
                         }}
                         onDrop={(e) => {
                           e.preventDefault()
-                          const droppedId = Number(e.dataTransfer.getData('text/plain'))
-                          const card = remainingDeck.find((c) => c.id === droppedId)
-                          if (card) void handlePlaceCard(rowIdx, colIdx, card)
+                          const cardId = Number(e.dataTransfer.getData('text/plain'))
+                          const dragged = remainingDeck.find((c) => c.id === cardId)
+                          if (dragged) void handlePlaceCard(rowIdx, colIdx, dragged)
                         }}
-                        aria-label={`Ячейка ${rowCat} × ${colCat}`}
+                        disabled={Boolean(placed) || submittingMove || gameStatus !== 'in_progress'}
                       >
                         {placed ? (
                           <>
-                            <span className="badge badge--approved">✓ Верно</span>
+                            <span className="card-icon-badge card-icon-badge--ok">
+                              <DomainIcon domain={placed.it_domain} size={16} />
+                            </span>
                             <span className="sudoku-cell-title">{placed.title}</span>
-                            <span className="badge badge--domain">{placed.it_domain}</span>
+                            <span className="sudoku-cell-domain">{placed.it_domain}</span>
                           </>
                         ) : (
-                          <span className="sudoku-cell-placeholder">
-                            {selectedCard ? 'Положить сюда' : 'Пусто'}
-                          </span>
+                          <span className="sudoku-cell-placeholder">{selectedCard ? '+ Поставить' : 'Пусто'}</span>
                         )}
                       </button>
                     )
                   })}
-                </div>
+                </Fragment>
               ))}
             </div>
+          ) : (
+            <div className="empty-state">Сетка 3×3 пока не загружена.</div>
           )}
         </section>
 
-        {/* Deck on Right */}
+        {/* Deck */}
         <aside className="panel">
           <div className="panel-header">
             <h3 className="panel-title">Колода карт</h3>
-            <span className="badge badge--pending">Осталось: {remainingDeck.length}</span>
+            <span className="pill-counter pill-counter--amber">Осталось: {remainingDeck.length}</span>
           </div>
-
-          <p className="modal-subtitle" style={{ marginBottom: '0.85rem' }}>
-            Выберите карточку и нажмите на ячейку сетки (или перетащите её мышью).
+          <p className="modal-subtitle" style={{ marginBottom: '0.75rem' }}>
+            Кликните карточку и выберите ячейку (или перетащите мышью).
           </p>
 
           {remainingDeck.length === 0 ? (
-            <div className="empty-state" style={{ padding: '1.5rem 1rem' }}>
-              <h3>{placedCount === 9 ? 'Все карты разложены!' : 'Колода пуста'}</h3>
-              <p>
-                {placedCount === 9
-                  ? 'Отличная работа — вы решили сегодняшний пасьянс.'
-                  : 'Карточки появятся после загрузки активной сетки дня.'}
-              </p>
-            </div>
+            <div className="empty-state">Все 9 карточек расставлены!</div>
           ) : (
             <div className="deck-list">
-              {remainingDeck.map((card) => {
-                const isSelected = selectedCardId === card.id
+              {remainingDeck.map((card, idx) => {
+                const isSelected = card.id === selectedCardId
                 return (
                   <button
                     key={card.id}
                     type="button"
-                    draggable
+                    draggable={gameStatus === 'in_progress'}
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/plain', String(card.id))
                       setSelectedCardId(card.id)
                     }}
-                    className={`deck-card ${isSelected ? 'deck-card--selected' : ''}`}
-                    onClick={() => setSelectedCardId(isSelected ? null : card.id)}
+                    className={`deck-card deck-card-enter ${isSelected ? 'deck-card--selected' : ''}`}
+                    style={{ animationDelay: `${idx * 35}ms` }}
+                    onClick={() => setSelectedCardId(card.id)}
                   >
-                    <span className="deck-card-title">{card.title}</span>
-                    <span className="badge badge--domain">{card.it_domain}</span>
+                    <div className="deck-card-row">
+                      <span className="card-icon-badge">
+                        <DomainIcon domain={card.title} size={18} />
+                      </span>
+                      <div className="deck-card-title">{card.title}</div>
+                    </div>
                   </button>
                 )
               })}
@@ -383,207 +355,106 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
         </aside>
       </div>
 
-      {/* Bottom Move Explanation Panel */}
+      {/* Last Move Explanation */}
       <section className="panel">
-        <div className="panel-header">
-          <h3 className="panel-title">Объяснение хода</h3>
-          {lastMove?.it_domain && <span className="badge badge--domain">{lastMove.it_domain}</span>}
-        </div>
-
+        <h3 className="panel-title" style={{ marginBottom: '0.5rem' }}>
+          Объяснение хода
+        </h3>
         {lastMove ? (
-          <div className="stack-sm">
-            <div className={`alert ${lastMove.is_correct ? 'alert--success' : 'alert--error'}`}>
-              <strong>
-                {lastMove.is_correct ? '✓ Верный ход' : '✕ Неверное совпадение'} — «{lastMove.cardTitle}»:
-              </strong>{' '}
-              {lastMove.explanation}
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => onNavigateToEvents(lastMove.it_domain || activeTopic)}
-              >
-                Мероприятия Омска по направлению «{lastMove.it_domain || activeTopic}» →
-              </button>
-
-              {lastMove.sourceUrl && (
-                <a
-                  href={lastMove.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-secondary btn-sm"
-                  style={{ textDecoration: 'none' }}
-                >
-                  Источник факта ↗
-                </a>
-              )}
-            </div>
+          <div className={`alert ${lastMove.is_correct ? 'alert--success' : 'alert--error'}`}>
+            <strong>{lastMove.is_correct ? '✓ Верный ход' : '✕ Неверный ход'}:</strong> {lastMove.cardTitle} —{' '}
+            {lastMove.explanation}
           </div>
         ) : (
           <p className="modal-subtitle">
-            Сделайте первый ход — здесь появится подробное объяснение связи карточки с категориями и ссылка на профильные ИТ-мероприятия Омска.
+            Сделайте первый ход — здесь появится объяснение карточки, а при закрытии строки или столбца откроется факт об ИТ в Омске.
           </p>
         )}
       </section>
 
-      {/* Player Stats Block */}
+      {/* Player Stats */}
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h3 className="panel-title">Статистика игрока</h3>
-            <p className="modal-subtitle">Прогресс, скорость решения и рейтинг интеллекта</p>
+            <h3 className="panel-title">
+              {isAuthenticated ? `Статистика аккаунта • ${user?.full_name || user?.username}` : 'Статистика игрока'}
+            </h3>
+            <p className="modal-subtitle">
+              {isAuthenticated
+                ? `Учётная запись Яндекс ID: ${user?.username}`
+                : 'Вы играете без авторизации — статистика не сохраняется. Войдите через Яндекс ID, чтобы сохранять прогресс.'}
+            </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => onNavigateToEvents(activeTopic)}
-          >
-            Мероприятия Омска по направлению →
-          </button>
+          {!isAuthenticated && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={loginWithYandex}>
+              Войти через Яндекс ID
+            </button>
+          )}
         </div>
 
         <div className="stats-grid">
           <div className="stat-tile">
             <div className="stat-label">Рейтинг интеллекта</div>
-            <div className="stat-value stat-value--accent">{stats?.intellect_rating ?? 1000}</div>
+            <div className="stat-value stat-value--accent">{stats.intellect_rating}</div>
           </div>
           <div className="stat-tile">
             <div className="stat-label">Побед / Партий</div>
             <div className="stat-value">
-              {stats?.wins_count ?? 0} / {stats?.games_played ?? 0}
+              {stats.wins_count} / {stats.games_played}
             </div>
           </div>
           <div className="stat-tile">
+            <div className="stat-label">Процент побед</div>
+            <div className="stat-value">{stats.win_rate_pct !== undefined ? `${stats.win_rate_pct}%` : '—'}</div>
+          </div>
+          <div className="stat-tile">
             <div className="stat-label">Среднее время</div>
-            <div className="stat-value">{formatSeconds(stats?.avg_solve_time_sec)}</div>
+            <div className="stat-value">{formatSeconds(stats.avg_solve_time_sec)}</div>
           </div>
           <div className="stat-tile">
             <div className="stat-label">Лучшее время</div>
-            <div className="stat-value">{formatSeconds(stats?.best_solve_time_sec)}</div>
-          </div>
-          <div className="stat-tile">
-            <div className="stat-label">Серия дней</div>
-            <div className="stat-value">{stats?.current_streak_days ?? 0}</div>
+            <div className="stat-value">{formatSeconds(stats.best_solve_time_sec)}</div>
           </div>
         </div>
       </section>
 
-      {/* Moderator: Add New Sudoku Card */}
-      {role === 'moderator' && (
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <h3 className="panel-title">Добавление новой карточки судоку 3×3 (Модератор)</h3>
-              <p className="modal-subtitle">Создание образовательной карточки по ИТ-направлениям Омска</p>
-            </div>
-          </div>
-
-          <form onSubmit={handleCreateCard} className="stack-md">
-            <div className="form-grid-2">
-              <div className="field">
-                <label htmlFor="card-title">Название карточки *</label>
-                <input
-                  id="card-title"
-                  type="text"
-                  className="input"
-                  placeholder="Например, PyTorch"
-                  required
-                  value={cardForm.title}
-                  onChange={(e) => setCardForm((f) => ({ ...f, title: e.target.value }))}
-                />
+      {/* Fact Modal on Row/Column Completion */}
+      {activeFact && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setFactQueue((prev) => prev.slice(1))}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="modal-card fact-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <span className="pill-counter" style={{ marginBottom: '0.5rem', display: 'inline-block' }}>
+                  {activeFact.type === 'row' ? 'Линия 3/3 • Строка' : 'Линия 3/3 • Столбец'}
+                </span>
+                <h3 className="modal-title">{activeFact.title}</h3>
               </div>
-              <div className="field">
-                <label htmlFor="card-domain">ИТ-направление (it_domain) *</label>
-                <input
-                  id="card-domain"
-                  type="text"
-                  className="input"
-                  placeholder="ИИ, Кибербезопасность, Веб-разработка, 1С..."
-                  required
-                  value={cardForm.it_domain}
-                  onChange={(e) => setCardForm((f) => ({ ...f, it_domain: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="form-grid-2">
-              <div className="field">
-                <label htmlFor="card-row-cat">Категория строки (row_cat) *</label>
-                <input
-                  id="card-row-cat"
-                  type="text"
-                  className="input"
-                  placeholder="Например, ИИ"
-                  required
-                  value={cardForm.row_cat}
-                  onChange={(e) => setCardForm((f) => ({ ...f, row_cat: e.target.value }))}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="card-col-cat">Категория столбца (col_cat) *</label>
-                <input
-                  id="card-col-cat"
-                  type="text"
-                  className="input"
-                  placeholder="Например, Python"
-                  required
-                  value={cardForm.col_cat}
-                  onChange={(e) => setCardForm((f) => ({ ...f, col_cat: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="field">
-              <label htmlFor="card-explanation">Объяснение хода *</label>
-              <textarea
-                id="card-explanation"
-                className="textarea"
-                placeholder="Почему карточка подходит на пересечении этих категорий?"
-                required
-                value={cardForm.explanation}
-                onChange={(e) => setCardForm((f) => ({ ...f, explanation: e.target.value }))}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="card-source">Ссылка на источник (source_url)</label>
-              <input
-                id="card-source"
-                type="url"
-                className="input"
-                placeholder="https://example.org"
-                value={cardForm.source_url}
-                onChange={(e) => setCardForm((f) => ({ ...f, source_url: e.target.value }))}
-              />
-            </div>
-
-            {cardNotice && (
-              <div className={`alert ${cardNotice.type === 'success' ? 'alert--success' : 'alert--error'}`}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <span>{cardNotice.text}</span>
-                  {cardNotice.createdCardId && (
-                    <button
-                      type="button"
-                      className="btn btn-success btn-sm"
-                      disabled={approvingCard}
-                      onClick={() => void handleApproveCard(cardNotice.createdCardId!)}
-                    >
-                      {approvingCard ? 'Одобрение...' : 'Одобрить карточку'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <button type="submit" className="btn btn-primary" disabled={creatingCard}>
-                {creatingCard ? 'Добавление...' : 'Добавить карточку'}
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setFactQueue((prev) => prev.slice(1))}
+                aria-label="Закрыть"
+              >
+                ✕
               </button>
             </div>
-          </form>
-        </section>
+            <p className="fact-modal-text">{activeFact.fact}</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setFactQueue((prev) => prev.slice(1))}
+              >
+                {factQueue.length > 1 ? `Следующий факт (${factQueue.length - 1}) →` : 'Круто, продолжить игру'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

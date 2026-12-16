@@ -1,8 +1,8 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
-import { api, setStoredToken } from '../api/client'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { api, getStoredToken, setStoredToken } from '../api/client'
 import type { User, UserRole } from '../types/api'
 
-const USER_STORAGE_KEY = 'omskodoku_user'
+const USER_STORAGE_KEY = 'omdoku_user'
 
 function loadStoredUser(): User | null {
   try {
@@ -30,7 +30,9 @@ interface AuthContextValue {
   user: User | null
   role: UserRole
   isAuthenticated: boolean
-  login: (username: string, password: string) => Promise<void>
+  authError: string | null
+  clearAuthError: () => void
+  loginWithYandex: () => void
   logout: () => void
 }
 
@@ -38,23 +40,52 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => loadStoredUser())
+  const [authError, setAuthError] = useState<string | null>(null)
+  const role: UserRole = user ? 'player' : 'guest'
 
-  const role: UserRole = user?.role ?? 'guest'
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const tokenFromUrl = params.get('auth_token')
+    const errorFromUrl = params.get('auth_error')
 
-  const login = async (username: string, password: string) => {
-    const response = await api.login({ username: username.trim(), password })
-
-    if (response.status === 'stub' && !response.access_token) {
-      throw new Error('Сервис авторизации на сервере пока работает в режиме заглушки')
+    if (tokenFromUrl || errorFromUrl) {
+      window.history.replaceState({}, '', window.location.pathname)
     }
 
-    if (!response.access_token || !response.user) {
-      throw new Error(response.message || 'Неверный ответ сервера при авторизации')
+    if (errorFromUrl) {
+      setAuthError(`Не удалось войти через Яндекс ID (${errorFromUrl})`)
+      return
     }
 
-    setStoredToken(response.access_token)
-    saveStoredUser(response.user)
-    setUser(response.user)
+    if (tokenFromUrl) {
+      setStoredToken(tokenFromUrl)
+    }
+
+    const activeToken = tokenFromUrl || getStoredToken()
+    if (!activeToken) return
+
+    api
+      .me()
+      .then((res) => {
+        if (res.user && res.user.id !== null) {
+          const player = res.user as User
+          saveStoredUser(player)
+          setUser(player)
+        } else {
+          setStoredToken(null)
+          saveStoredUser(null)
+          setUser(null)
+        }
+      })
+      .catch(() => {
+        setStoredToken(null)
+        saveStoredUser(null)
+        setUser(null)
+      })
+  }, [])
+
+  const loginWithYandex = () => {
+    window.location.href = api.getYandexLoginUrl()
   }
 
   const logout = () => {
@@ -69,7 +100,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         role,
         isAuthenticated: Boolean(user),
-        login,
+        authError,
+        clearAuthError: () => setAuthError(null),
+        loginWithYandex,
         logout,
       }}
     >
@@ -88,7 +121,5 @@ export function useAuth(): AuthContextValue {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   guest: 'Гость',
-  partner: 'Партнёр',
-  moderator: 'Модератор',
-  admin: 'Администратор',
+  player: 'Игрок',
 }

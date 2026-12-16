@@ -1,42 +1,46 @@
 :root {
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --surface-alt: #f8fafc;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --text-light: #64748b;
+  --bg: #0b0518;
+  --surface: #140b29;
+  --surface-alt: #1d113a;
+  --border: rgba(168, 85, 247, 0.28);
+  --border-strong: rgba(236, 72, 153, 0.48);
+  --text: #f8f4ff;
+  --text-muted: #c4b5fd;
+  --text-light: #9f8fef;
 
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff6ff;
-  --primary-border: #bfdbfe;
+  --primary: #ff2e93;
+  --primary-hover: #ff4da6;
+  --primary-soft: rgba(255, 46, 147, 0.16);
+  --primary-border: rgba(255, 46, 147, 0.5);
 
-  --amber: #d97706;
-  --amber-dark: #92400e;
-  --amber-soft: #fffbeb;
-  --amber-border: #fde68a;
+  --amber: #f472b6;
+  --amber-dark: #fbcfe8;
+  --amber-soft: rgba(244, 114, 182, 0.14);
+  --amber-border: rgba(244, 114, 182, 0.45);
 
-  --success: #059669;
-  --success-soft: #ecfdf5;
-  --success-border: #a7f3d0;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --success-border: rgba(52, 211, 153, 0.45);
 
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
-  --danger-border: #fecaca;
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+  --danger-border: rgba(251, 113, 133, 0.5);
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+  --shadow-sm: 0 2px 8px rgba(5, 2, 14, 0.55);
+  --shadow-md: 0 8px 28px rgba(5, 2, 14, 0.7), 0 0 18px rgba(168, 85, 247, 0.12);
+  --shadow-lg: 0 20px 50px rgba(4, 1, 12, 0.85), 0 0 28px rgba(255, 46, 147, 0.22);
 
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Tektur', 'Manrope', sans-serif;
+  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  font-family: var(--font-body);
   color: var(--text);
   background-color: var(--bg);
   line-height: 1.5;
+  color-scheme: dark;
 }
 
 *,
@@ -1055,4 +1059,667 @@ textarea {
     font-size: 0.74rem;
     padding: 0.45rem 0.3rem;
   }
+}
+
+
+/* Dark Purple & Pink Neon Theme Enhancements */
+body {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 46, 147, 0.16), transparent 38%),
+    radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.2), transparent 42%),
+    radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.12), transparent 45%);
+  background-attachment: fixed;
+}
+
+.site-header {
+  background: rgba(16, 8, 34, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 46, 147, 0.25);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45), 0 1px 16px rgba(255, 46, 147, 0.12);
+}
+
+.brand-logo {
+  background: linear-gradient(135deg, #ff2e93 0%, #9333ea 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(255, 46, 147, 0.55), 0 0 32px rgba(147, 51, 234, 0.35);
+}
+
+.brand-title {
+  text-shadow: 0 0 18px rgba(255, 46, 147, 0.28);
+}
+
+.nav-tab--active {
+  color: #ff6eb4 !important;
+  border-bottom-color: #ff2e93 !important;
+  text-shadow: 0 0 12px rgba(255, 46, 147, 0.5);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #ff2e93 0%, #c026d3 100%) !important;
+  border-color: rgba(255, 110, 180, 0.6) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(255, 46, 147, 0.4);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff4da6 0%, #d946ef 100%) !important;
+  box-shadow: 0 0 24px rgba(255, 46, 147, 0.65);
+}
+
+.btn-secondary {
+  background: rgba(34, 19, 68, 0.85) !important;
+  border-color: rgba(168, 85, 247, 0.4) !important;
+  color: #f3e8ff !important;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: rgba(255, 46, 147, 0.6) !important;
+  box-shadow: 0 0 12px rgba(255, 46, 147, 0.22);
+}
+
+.panel,
+.modal-card {
+  background: rgba(20, 11, 41, 0.88) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(168, 85, 247, 0.3) !important;
+  box-shadow: var(--shadow-md);
+}
+
+.input {
+  background: rgba(11, 5, 24, 0.85) !important;
+  border-color: rgba(168, 85, 247, 0.38) !important;
+  color: #f8f4ff !important;
+}
+
+.input:focus {
+  border-color: #ff2e93 !important;
+  box-shadow: 0 0 0 3px rgba(255, 46, 147, 0.22), 0 0 14px rgba(255, 46, 147, 0.25) !important;
+}
+
+.sudoku-cell {
+  background: rgba(29, 17, 58, 0.72) !important;
+  border-color: rgba(168, 85, 247, 0.32) !important;
+  color: var(--text) !important;
+}
+
+.sudoku-cell:hover:not(:disabled) {
+  border-color: #ff2e93 !important;
+  box-shadow: 0 0 16px rgba(255, 46, 147, 0.32);
+}
+
+.sudoku-cell--filled {
+  background: rgba(52, 211, 153, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.2);
+}
+
+.deck-card {
+  background: rgba(29, 17, 58, 0.82) !important;
+  border-color: rgba(168, 85, 247, 0.35) !important;
+  color: var(--text) !important;
+}
+
+.deck-card--selected {
+  border-color: #ff2e93 !important;
+  background: rgba(255, 46, 147, 0.16) !important;
+  box-shadow: 0 0 18px rgba(255, 46, 147, 0.45) !important;
+}
+
+.stat-tile {
+  background: rgba(29, 17, 58, 0.75) !important;
+  border: 1px solid rgba(168, 85, 247, 0.28) !important;
+}
+
+.stat-value--accent {
+  color: #ff6eb4 !important;
+  text-shadow: 0 0 14px rgba(255, 46, 147, 0.55);
+}
+
+.role-pill {
+  background: rgba(255, 46, 147, 0.14) !important;
+  border: 1px solid rgba(255, 46, 147, 0.4) !important;
+  color: #fbcfe8 !important;
+}
+
+.site-footer {
+  background: rgba(16, 8, 34, 0.88);
+  border-top: 1px solid rgba(168, 85, 247, 0.25);
+}
+
+
+/* ОмДоку: Variant Bar, Fact Modal, Wordle, Situations & Quiz Styles */
+.variant-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip-btn--active {
+  background: linear-gradient(135deg, #ff2e93 0%, #c026d3 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 110, 180, 0.7) !important;
+  box-shadow: 0 0 14px rgba(255, 46, 147, 0.45);
+}
+
+.sudoku-axis-header--done {
+  border-color: rgba(52, 211, 153, 0.65) !important;
+  background: rgba(52, 211, 153, 0.16) !important;
+  color: #6ee7b7 !important;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.22);
+}
+
+.fact-modal-card {
+  max-width: 520px;
+  border-color: rgba(255, 46, 147, 0.55) !important;
+  box-shadow: 0 0 36px rgba(255, 46, 147, 0.3), 0 20px 50px rgba(0, 0, 0, 0.85) !important;
+}
+
+.fact-modal-text {
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: #f8f4ff;
+  margin: 0.75rem 0 1.25rem;
+}
+
+/* Wordle */
+.wordle-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.wordle-board {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.wordle-row {
+  display: grid;
+  grid-template-columns: repeat(5, 56px);
+  gap: 0.5rem;
+}
+
+.wordle-tile {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 2px solid rgba(168, 85, 247, 0.35);
+  background: rgba(11, 5, 24, 0.7);
+  color: #f8f4ff;
+  text-transform: uppercase;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.wordle-tile--filled {
+  border-color: #ff2e93;
+  box-shadow: 0 0 12px rgba(255, 46, 147, 0.3);
+}
+
+.wordle-tile--correct {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #34d399;
+  color: #ecfdf5;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.35);
+}
+
+.wordle-tile--present {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: #fbbf24;
+  color: #fef3c7;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+}
+
+.wordle-tile--absent {
+  background: rgba(51, 41, 79, 0.6);
+  border-color: rgba(148, 130, 196, 0.25);
+  color: #9ca3af;
+}
+
+.wordle-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 640px;
+}
+
+.wordle-kb-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.wordle-key {
+  min-width: 38px;
+  height: 44px;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(168, 85, 247, 0.38);
+  background: rgba(29, 17, 58, 0.9);
+  color: #f8f4ff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.wordle-key:hover:not(:disabled) {
+  border-color: #ff2e93;
+  box-shadow: 0 0 10px rgba(255, 46, 147, 0.35);
+}
+
+.wordle-key--wide {
+  min-width: 64px;
+  font-size: 0.85rem;
+}
+
+.wordle-key--correct {
+  background: rgba(16, 185, 129, 0.35);
+  border-color: #34d399;
+}
+
+.wordle-key--present {
+  background: rgba(245, 158, 11, 0.35);
+  border-color: #fbbf24;
+}
+
+.wordle-key--absent {
+  background: rgba(30, 22, 50, 0.75);
+  color: #6b7280;
+  border-color: rgba(148, 130, 196, 0.15);
+}
+
+/* Situations */
+.situation-slots {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.situation-slot {
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 2px dashed rgba(168, 85, 247, 0.4);
+  background: rgba(11, 5, 24, 0.65);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.situation-slot--ready:hover,
+.situation-slot:hover {
+  border-color: #ff2e93;
+  box-shadow: 0 0 14px rgba(255, 46, 147, 0.25);
+}
+
+.situation-slot--ok {
+  border-style: solid;
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+}
+
+.situation-slot--err {
+  border-style: solid;
+  border-color: #fb7185;
+  background: rgba(251, 113, 133, 0.14);
+}
+
+.situation-slot-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-light);
+  margin-bottom: 0.35rem;
+}
+
+.situation-slot-value {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+  color: #f8f4ff;
+}
+
+.situation-slot-remove {
+  color: #fb7185;
+  font-size: 0.9rem;
+}
+
+.situation-slot-placeholder {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.situation-slot-hint {
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+  color: #6ee7b7;
+}
+
+/* Quiz */
+.quiz-options {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.quiz-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.95rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(168, 85, 247, 0.38);
+  background: rgba(29, 17, 58, 0.78);
+  color: #f8f4ff;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.quiz-option-btn:hover,
+.quiz-option-btn--selected {
+  border-color: #ff2e93;
+  background: rgba(255, 46, 147, 0.16);
+  box-shadow: 0 0 16px rgba(255, 46, 147, 0.3);
+}
+
+.quiz-option-letter {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: rgba(255, 46, 147, 0.22);
+  color: #ff6eb4;
+  flex-shrink: 0;
+}
+
+.quiz-winner-card {
+  border-color: rgba(255, 46, 147, 0.55) !important;
+  box-shadow: 0 0 30px rgba(255, 46, 147, 0.22) !important;
+}
+
+.quiz-winner-title {
+  margin: 0;
+  font-size: 1.75rem;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(255, 46, 147, 0.45);
+}
+
+.quiz-winner-tagline {
+  margin: 0.3rem 0 0;
+  color: #ff6eb4;
+  font-weight: 500;
+}
+
+.quiz-stack-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.quiz-tech-badge {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.22);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  color: #f3e8ff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.quiz-bar-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.quiz-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(11, 5, 24, 0.85);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  overflow: hidden;
+}
+
+.quiz-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a855f7 0%, #ff2e93 100%);
+  box-shadow: 0 0 12px rgba(255, 46, 147, 0.55);
+  transition: width 0.25s ease;
+}
+
+@media (max-width: 560px) {
+  .wordle-row {
+    grid-template-columns: repeat(5, 46px);
+  }
+  .wordle-tile {
+    width: 46px;
+    height: 46px;
+    font-size: 1.25rem;
+  }
+  .wordle-key {
+    min-width: 26px;
+    height: 40px;
+    padding: 0 0.25rem;
+    font-size: 0.8rem;
+  }
+}
+
+
+/* High-contrast Dark Alerts, Aligned 3x3 Layout, SVG Badges & Animations */
+.alert {
+  background: rgba(168, 85, 247, 0.16) !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
+  color: #f5f3ff !important;
+}
+
+.alert--success {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border: 1px solid rgba(52, 211, 153, 0.65) !important;
+  color: #ecfdf5 !important;
+}
+
+.alert--success strong {
+  color: #6ee7b7 !important;
+}
+
+.alert--error {
+  background: rgba(244, 63, 94, 0.18) !important;
+  border: 1px solid rgba(251, 113, 133, 0.65) !important;
+  color: #fff1f2 !important;
+}
+
+.alert--warn {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1px solid rgba(251, 191, 36, 0.65) !important;
+  color: #fffbeb !important;
+}
+
+.sudoku-layout {
+  align-items: stretch !important;
+}
+
+.sudoku-col-header {
+  background: linear-gradient(135deg, rgba(255, 46, 147, 0.28), rgba(147, 51, 234, 0.35)) !important;
+  border: 1px solid rgba(255, 46, 147, 0.45) !important;
+  color: #fdf4ff !important;
+  box-shadow: 0 0 12px rgba(255, 46, 147, 0.16);
+}
+
+.sudoku-row-header {
+  background: linear-gradient(135deg, rgba(49, 24, 92, 0.9), rgba(29, 17, 58, 0.95)) !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
+  color: #f3e8ff !important;
+}
+
+.deck-card-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.card-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 46, 147, 0.16);
+  border: 1px solid rgba(255, 46, 147, 0.4);
+  color: #ff6eb4;
+  box-shadow: 0 0 10px rgba(255, 46, 147, 0.2);
+}
+
+.card-icon-badge--ok {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.25);
+}
+
+.sudoku-cell-domain {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* Smooth Animations */
+@keyframes panelFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes modalZoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.panel {
+  animation: panelFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.deck-card-enter {
+  animation: panelFadeUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.deck-card:hover {
+  transform: translateY(-2px);
+}
+
+.card-pop {
+  animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-card {
+  animation: modalZoomIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wordle-tile--correct,
+.wordle-tile--present,
+.wordle-tile--absent {
+  animation: cardPopIn 0.25s ease both;
+}
+
+
+/* Typography: Tektur (Cyber/LCD Display) + Manrope (Body) */
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-body);
+}
+
+.brand-title,
+.brand-logo,
+.page-title,
+.panel-title,
+.modal-title,
+.quiz-winner-title,
+.stat-value,
+.wordle-tile,
+.nav-tab {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+.brand-title {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.brand-logo {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.page-title {
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.panel-title {
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.modal-title {
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.stat-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.wordle-tile {
+  font-size: 1.65rem;
+  font-weight: 700;
 }

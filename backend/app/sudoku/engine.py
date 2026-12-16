@@ -1,73 +1,60 @@
 import json
 import random
+import time
 
 from fastapi import HTTPException
 
-from app.auth.db import omsk_today
 
+def load_grid_by_id(db, grid_id: int | None = None, exclude_grid_id: int | None = None):
+    """Загружает выбранную сетку 3×3 (или случайную другую для бесконечной игры)."""
+    if grid_id is not None:
+        grid = db.execute("SELECT * FROM grids WHERE id=? AND is_solvable=1", (grid_id,)).fetchone()
+    else:
+        rows = db.execute("SELECT * FROM grids WHERE is_solvable=1 ORDER BY id ASC").fetchall()
+        if not rows:
+            raise HTTPException(404, "Сетки 3×3 не найдены")
+        candidates = [r for r in rows if r["id"] != exclude_grid_id] or rows
+        grid = random.choice(candidates)
 
-def demo_grid(db, today):
-    """Use only on an empty installation without the project's grid seeder."""
-    rows = ["Язык", "База данных", "Фреймворк"]
-    cols = ["Веб", "Анализ данных", "Мобильные приложения"]
-    examples = [
-        ("JavaScript", "JavaScript выполняет сценарии на веб-страницах."),
-        ("R", "На языке R проводят статистический анализ."),
-        ("Kotlin", "На Kotlin разрабатывают приложения для Android."),
-        ("PostgreSQL", "PostgreSQL хранит данные веб-сервисов."),
-        ("ClickHouse", "ClickHouse выполняет аналитические запросы по столбцам."),
-        ("SQLite", "SQLite хранит локальные данные мобильных приложений."),
-        ("Django", "Django помогает создавать веб-приложения на Python."),
-        ("Apache Spark", "Spark распределяет обработку больших наборов данных."),
-        ("Flutter", "Flutter позволяет создавать интерфейсы для Android и iOS."),
-    ]
-    deck = []
-    for i, (title, explanation) in enumerate(examples):
-        domain = cols[i % 3]
-        card = db.execute("""INSERT INTO cards
-            (title,row_cat,col_cat,it_domain,explanation,source_url,status)
-            VALUES(?,?,?,?,?,'','approved')""", (title, rows[i // 3], domain, domain, explanation))
-        deck.append(card.lastrowid)
-    random.shuffle(deck)
-    db.execute("""INSERT INTO grids(play_date,row_cats_json,col_cats_json,deck_json,is_solvable)
-                  VALUES(?,?,?,?,1)""", (today, json.dumps(rows), json.dumps(cols), json.dumps(deck)))
-
-
-def active_grid(db):
-    today = omsk_today().isoformat()
-    if not db.execute("SELECT 1 FROM grids").fetchone():
-        demo_grid(db, today)
-    grid = db.execute("""SELECT * FROM grids WHERE play_date<=?
-                         ORDER BY play_date DESC, id DESC LIMIT 1""", (today,)).fetchone()
     if not grid:
-        raise HTTPException(404, "Нет активной сетки")
+        raise HTTPException(404, "Сетка 3×3 не найдена")
+
     try:
-        rows, cols, ids = (json.loads(grid[key]) for key in
-                           ("row_cats_json", "col_cats_json", "deck_json"))
-        if not all(isinstance(axis, list) and len(axis) == 3 and
-                   all(isinstance(c, str) and c for c in axis) for axis in (rows, cols)):
-            raise ValueError
-        if not isinstance(ids, list) or len(ids) != 9:
-            raise ValueError
+        rows_cats = json.loads(grid["row_cats_json"])
+        cols_cats = json.loads(grid["col_cats_json"])
+        ids = json.loads(grid["deck_json"])
+        row_facts = json.loads(grid["row_facts_json"]) if "row_facts_json" in grid.keys() and grid["row_facts_json"] else ["", "", ""]
+        col_facts = json.loads(grid["col_facts_json"]) if "col_facts_json" in grid.keys() and grid["col_facts_json"] else ["", "", ""]
         ids = [int(x["id"] if isinstance(x, dict) else x) for x in ids]
-        cards = {r["id"]: r for r in db.execute(
-            "SELECT * FROM cards WHERE status='approved' AND id IN (?,?,?,?,?,?,?,?,?)", ids)}
+        cards = {
+            r["id"]: r
+            for r in db.execute(
+                "SELECT * FROM cards WHERE status='approved' AND id IN (?,?,?,?,?,?,?,?,?)",
+                ids,
+            )
+        }
         if len(cards) != 9:
-            raise ValueError
-    except (ValueError, KeyError, TypeError, OverflowError):
-        raise HTTPException(503, "Неполная сетка или колода дня")
-    return grid, rows, cols, {i: cards[i] for i in ids}
+            raise ValueError("Expected 9 approved cards")
+    except (ValueError, KeyError, TypeError, OverflowError) as exc:
+        raise HTTPException(503, "Неполная сетка или колода") from exc
+
+    return grid, rows_cats, cols_cats, row_facts, col_facts, {i: cards[i] for i in ids}
 
 
-def evaluate(db, move, rows, cols, cards):
+def evaluate(db, move, rows, cols, row_facts, col_facts, cards):
     card = cards.get(move.card_id)
     if not card:
         raise HTTPException(422, "Карты нет в колоде")
-    placed = db.execute("""SELECT card_id,cell_row,cell_col FROM session_moves
-                           WHERE session_id=? AND is_correct=1""", (move.session_id,))
+
+    placed = db.execute(
+        """SELECT card_id, cell_row, cell_col FROM session_moves
+           WHERE session_id=? AND is_correct=1""",
+        (move.session_id,),
+    ).fetchall()
     occupied = {(r["cell_row"], r["cell_col"]): r["card_id"] for r in placed}
-    cell = move.cell_row, move.cell_col
+    cell = (move.cell_row, move.cell_col)
     reason = ""
+
     if cell in occupied:
         reason = "Ячейка занята. "
     elif move.card_id in occupied.values():
@@ -77,19 +64,66 @@ def evaluate(db, move, rows, cols, cards):
     else:
         occupied[cell] = move.card_id
 
-    # Incorrect attempts are recorded but do not consume cards or cells.
-    free = {(r, c) for i, r in enumerate(rows) for j, c in enumerate(cols)
-            if (i, j) not in occupied}
+    completed_facts: list[dict] = []
+    if not reason:
+        row_count = sum(1 for (r, _c) in occupied if r == move.cell_row)
+        col_count = sum(1 for (_r, c) in occupied if c == move.cell_col)
+        if row_count == 3:
+            fact_text = row_facts[move.cell_row] if move.cell_row < len(row_facts) else ""
+            completed_facts.append(
+                {
+                    "type": "row",
+                    "index": move.cell_row,
+                    "title": f"Строка закрыта: {rows[move.cell_row]}",
+                    "fact": fact_text,
+                }
+            )
+        if col_count == 3:
+            fact_text = col_facts[move.cell_col] if move.cell_col < len(col_facts) else ""
+            completed_facts.append(
+                {
+                    "type": "col",
+                    "index": move.cell_col,
+                    "title": f"Столбец закрыт: {cols[move.cell_col]}",
+                    "fact": fact_text,
+                }
+            )
+
+    free = {(r, c) for i, r in enumerate(rows) for j, c in enumerate(cols) if (i, j) not in occupied}
     status = "in_progress"
     if not free:
         status = "won"
-    elif not any((c["row_cat"], c["col_cat"]) in free for key, c in cards.items()
-                 if key not in occupied.values()):
+    elif not any(
+        (c["row_cat"], c["col_cat"]) in free
+        for key, c in cards.items()
+        if key not in occupied.values()
+    ):
         status = "deadlock"
 
-    db.execute("""INSERT INTO session_moves(session_id,card_id,cell_row,cell_col,is_correct)
-                  VALUES(?,?,?,?,?)""", (move.session_id, move.card_id, *cell, not reason))
-    db.execute("UPDATE game_sessions SET moves_count=moves_count+1,status=? WHERE id=?",
-               (status, move.session_id))
-    return {"is_correct": not reason, "explanation": reason + (card["explanation"] or ""),
-            "game_status": status, "it_domain": card["it_domain"]}
+    db.execute(
+        """INSERT INTO session_moves(session_id, card_id, cell_row, cell_col, is_correct)
+           VALUES(?, ?, ?, ?, ?)""",
+        (move.session_id, move.card_id, *cell, not reason),
+    )
+
+    if status in ("won", "deadlock"):
+        row = db.execute("SELECT started_at FROM game_sessions WHERE id=?", (move.session_id,)).fetchone()
+        started = row["started_at"] if row and row["started_at"] else None
+        elapsed = max(1, int(time.time()) - int(started)) if started else 0
+        db.execute(
+            "UPDATE game_sessions SET moves_count=moves_count+1, status=?, solve_time_sec=? WHERE id=?",
+            (status, elapsed, move.session_id),
+        )
+    else:
+        db.execute(
+            "UPDATE game_sessions SET moves_count=moves_count+1, status=? WHERE id=?",
+            (status, move.session_id),
+        )
+
+    return {
+        "is_correct": not reason,
+        "explanation": reason + (card["explanation"] or ""),
+        "game_status": status,
+        "it_domain": card["it_domain"],
+        "completed_facts": completed_facts,
+    }
