@@ -4,11 +4,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth.router import router as auth_router
+from app.games.router import router as games_router
 from app.sudoku.router import router as sudoku_router
 
 
 def run_startup_seeders() -> None:
-    """Инициализация БД и сидер судоку 3×3 при старте приложения."""
+    """Инициализация БД и сидеров всех игровых режимов «ОмДоку» при старте."""
     from app.parsers.seeder import seed_all
 
     seed_all()
@@ -21,9 +22,9 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Омскодоку: Пасьянс — API",
-    version="0.2.0",
-    description="API сервиса «Омскодоку: Пасьянс» (судоку 3×3 и статистика игрока).",
+    title="ОмДоку — API",
+    version="1.0.0",
+    description="Игровая платформа ИТ-профориентации Омской области «ОмДоку»: Сетка 3×3, Wordle, Ситуации и Тест.",
     lifespan=lifespan,
 )
 
@@ -37,8 +38,9 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(sudoku_router)
+app.include_router(games_router)
 
 
 @app.get("/api/health", tags=["system"])
 async def health_check():
-    return {"status": "ok", "service": "omskodoku-backend"}
+    return {"status": "ok", "service": "omdoku-backend"}

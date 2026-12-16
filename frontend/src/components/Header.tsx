@@ -8,38 +8,39 @@ interface HeaderProps {
   apiConnected: boolean | null
 }
 
-const TABS: { id: TabId; label: string; adminOnly?: boolean }[] = [
-  { id: 'sudoku', label: 'Пасьянс дня 3×3' },
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'sudoku', label: 'Сетка 3×3' },
+  { id: 'wordle', label: 'Wordle' },
+  { id: 'situations', label: 'Ситуации' },
+  { id: 'quiz', label: 'Тест: ИТ-специальность' },
 ]
 
 export function Header({ activeTab, onSelectTab, onOpenAuth, apiConnected }: HeaderProps) {
   const { user, role, isAuthenticated, logout } = useAuth()
-
-  const visibleTabs = TABS.filter((tab) => !tab.adminOnly || role === 'admin')
 
   return (
     <header className="site-header">
       <div className="header-inner">
         <div className="brand-block">
           <div className="brand-logo" aria-hidden="true">
-            <span>3×3</span>
+            <span>ОД</span>
           </div>
           <div>
             <div className="brand-title-row">
-              <h1 className="brand-title">Омскодоку: Пасьянс</h1>
+              <h1 className="brand-title">ОмДоку</h1>
               {apiConnected !== null && (
                 <span
                   className={`status-dot ${apiConnected ? 'status-dot--ok' : 'status-dot--err'}`}
-                  title={apiConnected ? 'Backend API подключён' : 'Backend API недоступен'}
+                  title={apiConnected ? 'Сервер подключён' : 'Сервер недоступен'}
                 />
               )}
             </div>
-            <p className="brand-subtitle">Профориентационное судоку 3×3 и статистика игрока</p>
+            <p className="brand-subtitle">Игровая платформа ИТ-профориентации Омской области</p>
           </div>
         </div>
 
         <div className="auth-controls">
-          <div className={`role-pill role-pill--${role}`}>
+          <div className="role-pill">
             <span className="role-pill-label">{ROLE_LABELS[role]}</span>
             {user && <span className="role-pill-user">• {user.full_name || user.username}</span>}
           </div>
@@ -56,9 +57,9 @@ export function Header({ activeTab, onSelectTab, onOpenAuth, apiConnected }: Hea
         </div>
       </div>
 
-      <nav className="main-nav" aria-label="Основные разделы">
+      <nav className="main-nav" aria-label="Игровые режимы">
         <div className="main-nav-inner">
-          {visibleTabs.map((tab) => (
+          {TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"

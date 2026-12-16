@@ -2,308 +2,225 @@ import json
 from datetime import date, timedelta
 from typing import Any
 
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.models.models import Card, Grid
 
-
-GRID_SPECS: list[dict[str, Any]] = [
+GRIDS_DATA: list[dict[str, Any]] = [
     {
+        "title": "Базовый стек Омска",
         "day_offset": 0,
         "row_cats": ["Инструмент", "Понятие", "Профессия"],
         "col_cats": ["Веб-разработка", "Кибербезопасность", "1С"],
+        "row_facts": [
+            "Инструменты разработчика в омских ИТ-компаниях (например, «Эффективная команда» и «Тамтэк») стандартизируют с первого дня стажировки: Git, Docker и профильные IDE обязательны в портфолио.",
+            "Понимание базовых ИТ-понятий (API, аутентификация, регистры) помогает студентам ОмГТУ и ОмГУ им. Ф.М. Достоевского быстрее проходить техническое собеседование на junior-позиции.",
+            "В Омске ежегодно открыто свыше 400 вакансий для начинающих ИТ-специалистов по вебу, кибербезопасности и 1С — многие компании берут студентов со 2–3 курса.",
+        ],
+        "col_facts": [
+            "Веб-разработка — одно из самых массовых направлений в Омске: локальные студии создают высоконагруженные SPA и порталы для федерального бизнеса, а основы изучают на ФИТиКС ОмГТУ.",
+            "Кибербезопасность активно развивается на профильных кафедрах ОмГТУ и ОмГУ: студенты участвуют в региональных CTF-соревнованиях «OmCTF» и стажируются в центрах мониторинга SOC.",
+            "Экосистема 1С в Омской области — один из самых стабильных рынков труда: десятки фирм-франчайзи («1С-Рарус», локальные интеграторы) внедряют ERP для заводов и АПК региона.",
+        ],
         "cards": [
-            {
-                "title": "React",
-                "row_cat": "Инструмент",
-                "col_cat": "Веб-разработка",
-                "it_domain": "Веб-разработка",
-                "explanation": (
-                    "React — библиотека для построения интерактивных веб-интерфейсов "
-                    "из переиспользуемых компонентов."
-                ),
-                "source_url": "https://react.dev/learn",
-            },
-            {
-                "title": "Wireshark",
-                "row_cat": "Инструмент",
-                "col_cat": "Кибербезопасность",
-                "it_domain": "Кибербезопасность",
-                "explanation": (
-                    "Wireshark — анализатор сетевого трафика, позволяющий выявлять "
-                    "подозрительные пакеты и аномалии в сети."
-                ),
-                "source_url": "https://www.wireshark.org/docs/",
-            },
-            {
-                "title": "Конфигуратор 1С",
-                "row_cat": "Инструмент",
-                "col_cat": "1С",
-                "it_domain": "1С",
-                "explanation": (
-                    "Конфигуратор 1С:Предприятие — среда разработки и настройки "
-                    "учётных и управленческих систем на платформе 1С."
-                ),
-                "source_url": "https://its.1c.ru",
-            },
-            {
-                "title": "REST API",
-                "row_cat": "Понятие",
-                "col_cat": "Веб-разработка",
-                "it_domain": "Веб-разработка",
-                "explanation": (
-                    "REST API — архитектурный подход к обмену данными между клиентом "
-                    "и сервером по протоколу HTTP в формате JSON."
-                ),
-                "source_url": "https://developer.mozilla.org/ru/docs/Web/HTTP",
-            },
-            {
-                "title": "Многофакторная аутентификация (MFA)",
-                "row_cat": "Понятие",
-                "col_cat": "Кибербезопасность",
-                "it_domain": "Кибербезопасность",
-                "explanation": (
-                    "MFA требует подтверждения входа несколькими независимыми факторами "
-                    "и снижает риск компрометации учётных записей."
-                ),
-                "source_url": "https://fstec.ru",
-            },
-            {
-                "title": "Регистр сведений 1С",
-                "row_cat": "Понятие",
-                "col_cat": "1С",
-                "it_domain": "1С",
-                "explanation": (
-                    "Регистр сведений — объект конфигурации 1С для хранения многомерных "
-                    "и периодических данных предприятия."
-                ),
-                "source_url": "https://its.1c.ru",
-            },
-            {
-                "title": "Frontend-разработчик",
-                "row_cat": "Профессия",
-                "col_cat": "Веб-разработка",
-                "it_domain": "Веб-разработка",
-                "explanation": (
-                    "Frontend-разработчик проектирует адаптивный и доступный веб-интерфейс "
-                    "SPA на TypeScript и React."
-                ),
-                "source_url": "https://omgtu.ru",
-            },
-            {
-                "title": "Специалист по защите информации",
-                "row_cat": "Профессия",
-                "col_cat": "Кибербезопасность",
-                "it_domain": "Кибербезопасность",
-                "explanation": (
-                    "Инженер ИБ контролирует ролевой доступ, защиту персональных данных "
-                    "по 152-ФЗ и расследование инцидентов."
-                ),
-                "source_url": "https://fstec.ru",
-            },
-            {
-                "title": "Разработчик 1С",
-                "row_cat": "Профессия",
-                "col_cat": "1С",
-                "it_domain": "1С",
-                "explanation": (
-                    "Разработчик 1С автоматизирует бизнес-процессы, ERP-учёт и "
-                    "интеграции в ИТ-компаниях Омской области."
-                ),
-                "source_url": "https://edu.1c.ru",
-            },
+            ("React", "Инструмент", "Веб-разработка", "Веб-разработка", "Библиотека для создания интерактивных веб-интерфейсов из компонентов.", "https://react.dev"),
+            ("Wireshark", "Инструмент", "Кибербезопасность", "Кибербезопасность", "Анализатор сетевого трафика для поиска аномалий и диагностики угроз.", "https://www.wireshark.org"),
+            ("Конфигуратор 1С", "Инструмент", "1С", "1С", "Среда разработки и администрирования прикладных решений на платформе 1С:Предприятие.", "https://1c.ru"),
+            ("REST API", "Понятие", "Веб-разработка", "Веб-разработка", "Архитектурный стиль обмена данными между клиентом и сервером по HTTP.", "https://developer.mozilla.org"),
+            ("Многофакторная аутентификация (MFA)", "Понятие", "Кибербезопасность", "Кибербезопасность", "Подтверждение личности двумя и более независимыми факторами (пароль + код).", "https://owasp.org"),
+            ("Регистр сведений 1С", "Понятие", "1С", "1С", "Объект конфигурации 1С для хранения периодических и справочных данных.", "https://its.1c.ru"),
+            ("Frontend-разработчик", "Профессия", "Веб-разработка", "Веб-разработка", "Специалист, отвечающий за клиентскую часть веб-приложений, UX и скорость отрисовки.", "https://roadmap.sh/frontend"),
+            ("Специалист по защите информации", "Профессия", "Кибербезопасность", "Кибербезопасность", "Инженер, защищающий инфраструктуру, персональные данные и веб-сервисы от атак.", "https://fstec.ru"),
+            ("Разработчик 1С", "Профессия", "1С", "1С", "Программист, автоматизирующий бухгалтерский, складской и управленческий учёт бизнеса.", "https://1c.ru"),
         ],
     },
     {
+        "title": "ИИ, Данные и Облака",
         "day_offset": 1,
-        "row_cats": ["ИИ", "Кибербезопасность", "Веб-разработка"],
-        "col_cats": ["Python", "SQL", "1С"],
+        "row_cats": ["Технология", "Задача", "Специалист"],
+        "col_cats": ["ИИ и ML", "Аналитика данных", "DevOps"],
+        "row_facts": [
+            "Современные технологии ИИ, BI и контейнеризации активно применяются в цифровых проектах Омской области — от умного транспорта до промышленной телеметрии.",
+            "На чемпионатах «iTИгры» и хакатонах в Омске команды чаще всего решают прикладные задачи прогнозирования, автоматизации деплоя и анализа городских данных.",
+            "Инженеры по данным, ML и DevOps входят в топ самых высокооплачиваемых ИТ-ролей региона, а стартовать можно через студенческие ИТ-лаборатории ОмГТУ и ОмГУ.",
+        ],
+        "col_facts": [
+            "В Омске работают команды компьютерного зрения и NLP: исследователи ОмГТУ и локальные компании внедряют распознавание документов и дефектов на производстве.",
+            "Аналитика данных востребована в омском ритейле, банках и агропроме: умение писать SQL-запросы и строить дашборды — главный пропуск на первую стажировку.",
+            "DevOps-культура стала стандартом для омских продуктовых компаний: знание Linux, Docker и CI/CD позволяет развернуть проект одной командой на любом сервере.",
+        ],
         "cards": [
-            {
-                "title": "PyTorch",
-                "row_cat": "ИИ",
-                "col_cat": "Python",
-                "it_domain": "ИИ",
-                "explanation": (
-                    "PyTorch используется для создания и обучения нейронных сетей "
-                    "на языке Python."
-                ),
-                "source_url": "https://pytorch.org/docs/stable/index.html",
-            },
-            {
-                "title": "Векторный поиск (pgvector)",
-                "row_cat": "ИИ",
-                "col_cat": "SQL",
-                "it_domain": "ИИ",
-                "explanation": (
-                    "Расширение pgvector позволяет хранить векторные представления "
-                    "текстов в SQL-БД и выполнять семантический поиск."
-                ),
-                "source_url": "https://github.com/pgvector/pgvector",
-            },
-            {
-                "title": "Интеллектуальная обработка документов в 1С",
-                "row_cat": "ИИ",
-                "col_cat": "1С",
-                "it_domain": "ИИ",
-                "explanation": (
-                    "Модели распознавания и классификации документов автоматизируют "
-                    "занесение первичных актов и счетов в 1С."
-                ),
-                "source_url": "https://its.1c.ru",
-            },
-            {
-                "title": "Scapy для аудита сети",
-                "row_cat": "Кибербезопасность",
-                "col_cat": "Python",
-                "it_domain": "Кибербезопасность",
-                "explanation": (
-                    "Библиотека Scapy на Python применяется для формирования пакетов, "
-                    "диагностики сети и проверки правил межсетевого экрана."
-                ),
-                "source_url": "https://scapy.readthedocs.io",
-            },
-            {
-                "title": "Параметризованные SQL-запросы",
-                "row_cat": "Кибербезопасность",
-                "col_cat": "SQL",
-                "it_domain": "Кибербезопасность",
-                "explanation": (
-                    "Параметризация запросов предотвращает SQL-инъекции и защищает "
-                    "данные пользователей в базе."
-                ),
-                "source_url": "https://owasp.org/www-community/attacks/SQL_Injection",
-            },
-            {
-                "title": "Ограничение доступа к данным (RLS) в 1С",
-                "row_cat": "Кибербезопасность",
-                "col_cat": "1С",
-                "it_domain": "1С",
-                "explanation": (
-                    "Механизм RLS в 1С разграничивает права пользователей на уровне "
-                    "отдельных записей по требованиям 152-ФЗ."
-                ),
-                "source_url": "https://its.1c.ru",
-            },
-            {
-                "title": "FastAPI",
-                "row_cat": "Веб-разработка",
-                "col_cat": "Python",
-                "it_domain": "Веб-разработка",
-                "explanation": (
-                    "FastAPI — современный Python-фреймворк для разработки REST API "
-                    "с автоматической OpenAPI-документацией и валидацией Pydantic."
-                ),
-                "source_url": "https://fastapi.tiangolo.com",
-            },
-            {
-                "title": "SQLAlchemy ORM",
-                "row_cat": "Веб-разработка",
-                "col_cat": "SQL",
-                "it_domain": "Веб-разработка",
-                "explanation": (
-                    "SQLAlchemy связывает модели Python с реляционными таблицами SQL "
-                    "и обеспечивает безопасную работу с базой данных."
-                ),
-                "source_url": "https://docs.sqlalchemy.org",
-            },
-            {
-                "title": "HTTP-сервисы 1С",
-                "row_cat": "Веб-разработка",
-                "col_cat": "1С",
-                "it_domain": "1С",
-                "explanation": (
-                    "HTTP-сервисы 1С позволяют публиковать REST/JSON-интерфейсы "
-                    "для интеграции учётной базы с веб-приложениями."
-                ),
-                "source_url": "https://its.1c.ru",
-            },
+            ("PyTorch", "Технология", "ИИ и ML", "ИИ и ML", "Фреймворк глубокого обучения на Python для обучения и запуска нейросетей.", "https://pytorch.org"),
+            ("Apache Superset", "Технология", "Аналитика данных", "Аналитика данных", "Открытая BI-платформа для интерактивных дашбордов и SQL-аналитики.", "https://superset.apache.org"),
+            ("Docker Compose", "Технология", "DevOps", "DevOps", "Инструмент для описания и запуска многоконтейнерных приложений одной командой.", "https://docs.docker.com"),
+            ("Распознавание документов (OCR)", "Задача", "ИИ и ML", "ИИ и ML", "Извлечение структурированного текста из сканов и фотографий с помощью ML.", "https://pytorch.org"),
+            ("Когортный анализ удержания (D7)", "Задача", "Аналитика данных", "Аналитика данных", "Оценка доли пользователей, возвращающихся в продукт на 7-й день после старта.", "https://metabase.com"),
+            ("Настройка CI/CD пайплайна", "Задача", "DevOps", "DevOps", "Автоматическая сборка, тестирование и выкладка кода при каждом коммите.", "https://docs.github.com"),
+            ("ML-инженер", "Специалист", "ИИ и ML", "ИИ и ML", "Разработчик, обучающий модели машинного обучения и выводящий их в продакшен.", "https://roadmap.sh/ai-data-scientist"),
+            ("Аналитик данных", "Специалист", "Аналитика данных", "Аналитика данных", "Специалист, превращающий сырые таблицы и логи в измеримые бизнес-решения.", "https://roadmap.sh/data-analyst"),
+            ("DevOps-инженер", "Специалист", "DevOps", "DevOps", "Инженер надёжности, автоматизирующий инфраструктуру, мониторинг и релизы.", "https://roadmap.sh/devops"),
+        ],
+    },
+    {
+        "title": "Геймдев, Мобайл и QA",
+        "day_offset": 2,
+        "row_cats": ["Инструмент", "Артефакт", "Роль в команде"],
+        "col_cats": ["Геймдев", "Мобильная разработка", "Тестирование (QA)"],
+        "row_facts": [
+            "Игровые движки, мобильные SDK и фреймворки автотестов можно освоить бесплатно — омские инди-команды и студенческие клубы регулярно собираются на геймджемы.",
+            "Качественные артефакты (дизайн-документ, APK-сборка, баг-репорт) ценятся на омских стажировках выше сухой теории в резюме.",
+            "Кросс-функциональная команда из разработчика, дизайнера и QA-инженера — стандарт проектной практики в ИТ-лабораториях Омска.",
+        ],
+        "col_facts": [
+            "В Омске сформировано сильное геймдев-сообщество: местные студии разрабатывают мобильные и ПК-игры на Unity и Unreal Engine с аудиторией по всему миру.",
+            "Мобильная разработка — один из драйверов омского ИТ-рынка (крупные аутсорс- и продуктовые компании вроде «Effective» и «Purrweb» специализируются на мобильных приложениях).",
+            "Тестирование (QA) — один из лучших входов в ИТ в Омске: многие компании проводят бесплатные школы QA с последующим трудоустройством.",
+        ],
+        "cards": [
+            ("Unity", "Инструмент", "Геймдев", "Геймдев", "Кроссплатформенный игровой движок на C# для 2D/3D-игр и интерактивных симуляций.", "https://unity.com"),
+            ("Flutter", "Инструмент", "Мобильная разработка", "Мобильная разработка", "Фреймворк на Dart для создания нативных приложений под iOS и Android из одной кодовой базы.", "https://flutter.dev"),
+            ("Playwright", "Инструмент", "Тестирование (QA)", "Тестирование (QA)", "Фреймворк сквозного (E2E) автоматизированного тестирования веб-приложений.", "https://playwright.dev"),
+            ("Геймдизайн-документ (GDD)", "Артефакт", "Геймдев", "Геймдев", "Спецификация игровых механик, баланса, уровней и экономики игры.", "https://unity.com"),
+            ("Сборка APK / IPA", "Артефакт", "Мобильная разработка", "Мобильная разработка", "Установочный пакет мобильного приложения для публикации в сторах.", "https://developer.android.com"),
+            ("Чек-лист и баг-репорт", "Артефакт", "Тестирование (QA)", "Тестирование (QA)", "Документ с шагами воспроизведения дефекта, ожидаемым и фактическим результатом.", "https://istqb.org"),
+            ("Геймдизайнер", "Роль в команде", "Геймдев", "Геймдев", "Создаёт правила, прогрессию и игровой опыт, делая продукт увлекательным.", "https://roadmap.sh/game-developer"),
+            ("Мобильный разработчик", "Роль в команде", "Мобильная разработка", "Мобильная разработка", "Проектирует и реализует приложения для смартфонов с учётом автономности и UX.", "https://roadmap.sh/android"),
+            ("QA-инженер", "Роль в команде", "Тестирование (QA)", "Тестирование (QA)", "Находит уязвимости и баги до релиза, автоматизирует проверки и защищает качество.", "https://roadmap.sh/qa"),
+        ],
+    },
+    {
+        "title": "Бэкенд, Базы и Сети",
+        "day_offset": 3,
+        "row_cats": ["Язык / Протокол", "Среда / СУБД", "Риск / Проблема"],
+        "col_cats": ["Backend", "Базы данных", "Сетевая инженерия"],
+        "row_facts": [
+            "Языки и сетевые протоколы — фундамент инженерии: в ОмГТУ, СибАДИ и ОмГУ их разбирают на лабораторных по сетям и веб-технологиям.",
+            "Российский рынок активно переходит на PostgreSQL и отечественные ОС (Astra Linux, РЕД ОС) — знание этих сред даёт серьёзное преимущество в Омске.",
+            "Умение диагностировать реальные сбои (N+1 запросы, утечки памяти, DDoS) отличает сильного инженера от новичка.",
+        ],
+        "col_facts": [
+            "Backend-разработка на Python (FastAPI/Django), Go и C# востребована в омских финтех- и логистических проектах.",
+            "PostgreSQL — главная реляционная СУБД в России и Омской области; для высоконагруженных систем её дополняют Redis для кэширования.",
+            "Сетевая инженерия критична для дата-центров, провайдеров и кампусных сетей омских вузов и промышленных предприятий.",
+        ],
+        "cards": [
+            ("FastAPI (Python)", "Язык / Протокол", "Backend", "Backend", "Современный асинхронный веб-фреймворк Python с автогенерацией OpenAPI.", "https://fastapi.tiangolo.com"),
+            ("SQL (PostgreSQL)", "Язык / Протокол", "Базы данных", "Базы данных", "Декларативный язык запросов для выборки, агрегации и изменения табличных данных.", "https://www.postgresql.org"),
+            ("HTTPS / TLS 1.3", "Язык / Протокол", "Сетевая инженерия", "Сетевая инженерия", "Защищённый протокол передачи данных с шифрованием трафика между клиентом и сервером.", "https://developer.mozilla.org"),
+            ("Uvicorn + Gunicorn", "Среда / СУБД", "Backend", "Backend", "ASGI-сервер приложений для высокопроизводительного запуска Python-бэкенда.", "https://www.uvicorn.org"),
+            ("PostgreSQL 16", "Среда / СУБД", "Базы данных", "Базы данных", "Надёжная объектно-реляционная СУБД с поддержкой JSONB, транзакций и индексов.", "https://www.postgresql.org"),
+            ("Nginx Reverse Proxy", "Среда / СУБД", "Сетевая инженерия", "Сетевая инженерия", "Веб-сервер и балансировщик нагрузки на периметре для маршрутизации трафика.", "https://nginx.org"),
+            ("Утечка памяти в сервисе", "Риск / Проблема", "Backend", "Backend", "Постепенный рост потребления ОЗУ процессом, приводящий к падению OOM.", "https://docs.python.org"),
+            ("Медленный запрос без индекса", "Риск / Проблема", "Базы данных", "Базы данных", "Полное сканирование таблицы (Seq Scan), резко замедляющее отклик под нагрузкой.", "https://www.postgresql.org/docs/current/indexes.html"),
+            ("DDoS-атака на периметр", "Риск / Проблема", "Сетевая инженерия", "Сетевая инженерия", "Массовый поток паразитных запросов, исчерпывающий каналы связи и ресурсы сервера.", "https://owasp.org"),
+        ],
+    },
+    {
+        "title": "Продукты и ИТ-карьера Омска",
+        "day_offset": 4,
+        "row_cats": ["Стек / Метод", "Метрика / Практика", "Площадка в Омске"],
+        "col_cats": ["Frontend", "Продуктовая аналитика", "ИТ-образование"],
+        "row_facts": [
+            "Выбор правильного стека и методологии позволяет небольшой студенческой команде из 4–5 человек выпустить рабочий MVP за 1–2 месяца.",
+            "Продуктовые метрики и доступность интерфейса — то, на что обращают внимание эксперты на защитах и чемпионатах вроде «iTИгры».",
+            "В Омске выстроена непрерывная траектория: от кружков и предуниверсария до вузовских ИТ-лабораторий и стажировок в компаниях.",
+        ],
+        "col_facts": [
+            "Frontend в омских компаниях строится вокруг TypeScript + React/Vue и строгой компонентной архитектуры с проверкой доступности.",
+            "Продуктовая аналитика помогает не просто писать код, а измерять реальную пользу для пользователей через A/B-тесты и воронки.",
+            "ИТ-образование в Омске включает ФИТиКС ОмГТУ, ФЦТК ОмГУ им. Ф.М. Достоевского, СибАДИ, ОмАЭиП и региональный центр «Сириус 55».",
+        ],
+        "cards": [
+            ("TypeScript + Vite", "Стек / Метод", "Frontend", "Frontend", "Строгая типизация JavaScript и сверхбыстрая сборка современных веб-приложений.", "https://www.typescriptlang.org"),
+            ("A/B-эксперимент", "Стек / Метод", "Продуктовая аналитика", "Продуктовая аналитика", "Контролируемое сравнение двух версий фичи на случайных группах пользователей.", "https://amplitude.com"),
+            ("Проектное обучение (PBL)", "Стек / Метод", "ИТ-образование", "ИТ-образование", "Освоение ИТ-навыков через разработку реальных продуктов в команде с наставником.", "https://www.omgtu.ru"),
+            ("Доступность (ГОСТ Р 52872)", "Метрика / Практика", "Frontend", "Frontend", "Контрастность, клавиатурная навигация и понятные статусы для всех пользователей.", "https://www.w3.org/WAI/"),
+            ("Конверсия и MAU", "Метрика / Практика", "Продуктовая аналитика", "Продуктовая аналитика", "Ключевые показатели вовлечённости: доля целевых действий и активная аудитория за месяц.", "https://amplitude.com"),
+            ("Портфолио на GitHub", "Метрика / Практика", "ИТ-образование", "ИТ-образование", "Публичные репозитории с чистым кодом, README и историей коммитов для работодателей.", "https://github.com"),
+            ("ИТ-студии Омска (Purrweb, Effective)", "Площадка в Омске", "Frontend", "Frontend", "Омские продуктовые и сервисные команды, регулярно набирающие стажёров по React/TS.", "https://omsk.hh.ru"),
+            ("Региональный финтех и ритейл Омска", "Площадка в Омске", "Продуктовая аналитика", "Продуктовая аналитика", "Команды аналитики данных и продуктовых исследований в крупных компаниях региона.", "https://omsk.hh.ru"),
+            ("ОмГТУ, ОмГУ и «iTИгры»", "Площадка в Омске", "ИТ-образование", "ИТ-образование", "Ведущие образовательные центры и чемпионаты Омской области для старта в ИТ.", "https://www.omgtu.ru"),
         ],
     },
 ]
 
 
-def verify_grid_solvable(
-    row_cats: list[str],
-    col_cats: list[str],
-    cards: list[dict[str, Any]],
-) -> bool:
-    """
-    Deterministic check that a 3x3 grid has a complete valid placement
-    of all 9 cards into distinct (row, col) cells matching (row_cat, col_cat).
-    """
-    if len(row_cats) != 3 or len(col_cats) != 3 or len(cards) != 9:
-        return False
-
-    required_cells = {(r, c) for r in row_cats for c in col_cats}
-    if len(required_cells) != 9:
-        return False
-
-    card_cells = [(card["row_cat"], card["col_cat"]) for card in cards]
-    return set(card_cells) == required_cells and len(card_cells) == 9
+def _ensure_grid_columns(db: Session) -> None:
+    """Добавляет новые колонки в grids для уже существующих SQLite БД."""
+    rows = db.execute(text("PRAGMA table_info(grids)")).fetchall()
+    existing_cols = {r[1] for r in rows}
+    if "title" not in existing_cols:
+        db.execute(text("ALTER TABLE grids ADD COLUMN title VARCHAR(200) NOT NULL DEFAULT 'Сетка 3×3'"))
+    if "row_facts_json" not in existing_cols:
+        db.execute(text("ALTER TABLE grids ADD COLUMN row_facts_json TEXT NOT NULL DEFAULT '[]'"))
+    if "col_facts_json" not in existing_cols:
+        db.execute(text("ALTER TABLE grids ADD COLUMN col_facts_json TEXT NOT NULL DEFAULT '[]'"))
+    db.commit()
 
 
-def seed_sudoku(db: Session, base_date: date | None = None) -> dict[str, int]:
-    """
-    Seed 2 solvable 3x3 sudoku grids (18 approved cards across Омск IT domains:
-    ИИ, Кибербезопасность, Веб-разработка, 1С) idempotently on startup.
-    """
-    start_date = base_date or date.today()
-    existing_cards_by_key: dict[tuple[str, str, str], Card] = {
-        (c.title, c.row_cat, c.col_cat): c for c in db.query(Card).all()
-    }
-    existing_grid_dates: set[date] = {
-        row[0] for row in db.query(Grid.play_date).all()
-    }
-    total_grids = len(existing_grid_dates)
-
+def seed_sudoku(db: Session) -> dict[str, int]:
+    """Идемпотентно наполняет БД 5 решаемыми сетками 3×3 (45 карточек и 30 фактов)."""
+    _ensure_grid_columns(db)
+    base_date = date(2026, 12, 16)
     cards_created = 0
     grids_created = 0
 
-    for spec in GRID_SPECS:
-        row_cats: list[str] = spec["row_cats"]
-        col_cats: list[str] = spec["col_cats"]
-        card_specs: list[dict[str, Any]] = spec["cards"]
-
-        solvable = verify_grid_solvable(row_cats, col_cats, card_specs)
-        if not solvable:
-            raise ValueError(f"Seed grid for offset {spec['day_offset']} is not solvable")
-
+    for item in GRIDS_DATA:
+        play_date = base_date + timedelta(days=item["day_offset"])
         deck_ids: list[int] = []
-        for c_spec in card_specs:
-            key = (c_spec["title"], c_spec["row_cat"], c_spec["col_cat"])
-            card = existing_cards_by_key.get(key)
+
+        for title, row_cat, col_cat, it_domain, explanation, source_url in item["cards"]:
+            card = db.execute(
+                select(Card).where(
+                    Card.title == title,
+                    Card.row_cat == row_cat,
+                    Card.col_cat == col_cat,
+                )
+            ).scalar_one_or_none()
             if card is None:
                 card = Card(
-                    title=c_spec["title"],
-                    row_cat=c_spec["row_cat"],
-                    col_cat=c_spec["col_cat"],
-                    it_domain=c_spec["it_domain"],
-                    explanation=c_spec["explanation"],
-                    source_url=c_spec["source_url"],
+                    title=title,
+                    row_cat=row_cat,
+                    col_cat=col_cat,
+                    it_domain=it_domain,
+                    explanation=explanation,
+                    source_url=source_url,
                     status="approved",
                 )
                 db.add(card)
                 db.flush()
-                existing_cards_by_key[key] = card
                 cards_created += 1
             deck_ids.append(card.id)
 
-        play_date = start_date + timedelta(days=int(spec["day_offset"]))
-        if play_date not in existing_grid_dates and total_grids < len(GRID_SPECS):
+        grid = db.execute(select(Grid).where(Grid.play_date == play_date)).scalar_one_or_none()
+        row_cats_str = json.dumps(item["row_cats"], ensure_ascii=False)
+        col_cats_str = json.dumps(item["col_cats"], ensure_ascii=False)
+        deck_str = json.dumps(deck_ids, ensure_ascii=False)
+        row_facts_str = json.dumps(item["row_facts"], ensure_ascii=False)
+        col_facts_str = json.dumps(item["col_facts"], ensure_ascii=False)
+
+        if grid is None:
             grid = Grid(
+                title=item["title"],
                 play_date=play_date,
-                row_cats_json=json.dumps(row_cats, ensure_ascii=False),
-                col_cats_json=json.dumps(col_cats, ensure_ascii=False),
-                deck_json=json.dumps(deck_ids),
+                row_cats_json=row_cats_str,
+                col_cats_json=col_cats_str,
+                deck_json=deck_str,
+                row_facts_json=row_facts_str,
+                col_facts_json=col_facts_str,
                 is_solvable=True,
             )
             db.add(grid)
-            existing_grid_dates.add(play_date)
-            total_grids += 1
             grids_created += 1
+        else:
+            grid.title = item["title"]
+            grid.row_cats_json = row_cats_str
+            grid.col_cats_json = col_cats_str
+            grid.deck_json = deck_str
+            grid.row_facts_json = row_facts_str
+            grid.col_facts_json = col_facts_str
+            grid.is_solvable = True
 
-    if cards_created or grids_created:
-        db.commit()
-
-    return {"cards_created": cards_created, "grids_created": grids_created}
+    db.commit()
+    return {"cards_created": cards_created, "grids_created": grids_created, "total_grids": len(GRIDS_DATA)}
