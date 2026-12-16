@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import { Header } from './components/Header'
+import { HomeTab } from './components/HomeTab'
 import { ProfileTab } from './components/ProfileTab'
 import { QuizTab } from './components/QuizTab'
 import { SituationsTab } from './components/SituationsTab'
@@ -11,7 +12,7 @@ import type { TabId } from './types/api'
 
 function AppContent() {
   const { authError, clearAuthError } = useAuth()
-  const [activeTab, setActiveTab] = useState<TabId>('sudoku')
+  const [activeTab, setActiveTab] = useState<TabId>('home')
   const [apiConnected, setApiConnected] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -37,6 +38,7 @@ function AppContent() {
             </button>
           </div>
         )}
+        {activeTab === 'home' && <HomeTab onNavigateTab={setActiveTab} />}
         {activeTab === 'sudoku' && <SudokuTab />}
         {activeTab === 'wordle' && <WordleTab />}
         {activeTab === 'situations' && <SituationsTab />}

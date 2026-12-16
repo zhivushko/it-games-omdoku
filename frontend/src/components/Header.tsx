@@ -8,6 +8,7 @@ interface HeaderProps {
 }
 
 const TABS: { id: TabId; label: string }[] = [
+  { id: 'home', label: 'Главная' },
   { id: 'sudoku', label: 'Сетка 3×3' },
   { id: 'wordle', label: 'Wordle' },
   { id: 'situations', label: 'Ситуации' },
@@ -21,7 +22,12 @@ export function Header({ activeTab, onSelectTab, apiConnected }: HeaderProps) {
   return (
     <header className="site-header">
       <div className="header-inner">
-        <div className="brand-block">
+        <button
+          type="button"
+          className="brand-block brand-block--clickable"
+          onClick={() => onSelectTab('home')}
+          title="На главную «ОмДоку»"
+        >
           <div className="brand-logo" aria-hidden="true">
             <span>ОД</span>
           </div>
@@ -37,7 +43,7 @@ export function Header({ activeTab, onSelectTab, apiConnected }: HeaderProps) {
             </div>
             <p className="brand-subtitle">Игровая платформа ИТ-профориентации Омской области</p>
           </div>
-        </div>
+        </button>
 
         <div className="auth-controls">
           <div className="role-pill">

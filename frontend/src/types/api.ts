@@ -1,6 +1,6 @@
 export type UserRole = 'guest' | 'player'
 
-export type TabId = 'sudoku' | 'wordle' | 'situations' | 'quiz' | 'profile'
+export type TabId = 'home' | 'sudoku' | 'wordle' | 'situations' | 'quiz' | 'profile'
 
 export interface User {
   id: number
