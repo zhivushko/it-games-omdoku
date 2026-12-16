@@ -4,7 +4,6 @@ import type { TabId } from '../types/api'
 interface HeaderProps {
   activeTab: TabId
   onSelectTab: (tab: TabId) => void
-  onOpenAuth: () => void
   apiConnected: boolean | null
 }
 
@@ -15,8 +14,8 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'quiz', label: 'Тест: ИТ-специальность' },
 ]
 
-export function Header({ activeTab, onSelectTab, onOpenAuth, apiConnected }: HeaderProps) {
-  const { user, role, isAuthenticated, logout } = useAuth()
+export function Header({ activeTab, onSelectTab, apiConnected }: HeaderProps) {
+  const { user, role, isAuthenticated, loginWithYandex, logout } = useAuth()
 
   return (
     <header className="site-header">
@@ -50,8 +49,8 @@ export function Header({ activeTab, onSelectTab, onOpenAuth, apiConnected }: Hea
               Выйти
             </button>
           ) : (
-            <button type="button" className="btn btn-primary btn-sm" onClick={onOpenAuth}>
-              Войти
+            <button type="button" className="btn btn-primary btn-sm" onClick={loginWithYandex}>
+              Войти через Яндекс ID
             </button>
           )}
         </div>

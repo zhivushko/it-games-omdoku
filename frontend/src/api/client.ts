@@ -1,6 +1,4 @@
 import type {
-  AuthResponse,
-  EmailCodeRequestResponse,
   HealthResponse,
   SituationCaseItem,
   SituationCheckResponse,
@@ -8,12 +6,14 @@ import type {
   SudokuGridSummary,
   SudokuMoveRequest,
   SudokuMoveResponse,
+  User,
   UserStats,
   WordleCheckResponse,
   WordlePuzzleItem,
 } from '../types/api'
 
 const TOKEN_STORAGE_KEY = 'omdoku_token'
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 
 export function getStoredToken(): string | null {
   try {
@@ -61,7 +61,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   let response: Response
   try {
-    response = await fetch(path, { ...options, headers })
+    response = await fetch(`${API_BASE}${path}`, { ...options, headers })
   } catch {
     throw new ApiError(0, 'Не удалось подключиться к серверу API')
   }
@@ -88,17 +88,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 export const api = {
   health: () => request<HealthResponse>('/api/health'),
 
-  requestEmailCode: (payload: { email: string; full_name?: string }) =>
-    request<EmailCodeRequestResponse>('/api/auth/email/request-code', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  me: () => request<{ user: User | { id: null; role: 'guest' } }>('/api/auth/me'),
 
-  verifyEmailCode: (payload: { email: string; code: string }) =>
-    request<AuthResponse>('/api/auth/email/verify-code', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  getYandexLoginUrl: () => `${API_BASE}/api/auth/yandex/login`,
 
   // Сетка 3×3
   getSudokuGrids: () => request<{ items: SudokuGridSummary[]; total: number }>('/api/sudoku/grids'),

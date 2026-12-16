@@ -11,42 +11,20 @@ import type {
   UserStats,
 } from '../types/api'
 
-interface SudokuTabProps {
-  onOpenAuth?: () => void
-}
-
 interface LastMoveInfo extends SudokuMoveResponse {
   cardTitle: string
   sourceUrl?: string | null
 }
 
-const LOCAL_STATS_KEY = 'omdoku_local_stats'
-
-function loadLocalStats(): UserStats {
-  try {
-    const raw = localStorage.getItem(LOCAL_STATS_KEY)
-    if (raw) return JSON.parse(raw) as UserStats
-  } catch {
-    // ignore
-  }
-  return {
-    games_played: 0,
-    wins_count: 0,
-    win_rate_pct: 0,
-    accuracy_pct: 0,
-    avg_solve_time_sec: 0,
-    best_solve_time_sec: null,
-    intellect_rating: 1000,
-    current_streak_days: 0,
-  }
-}
-
-function saveLocalStats(stats: UserStats): void {
-  try {
-    localStorage.setItem(LOCAL_STATS_KEY, JSON.stringify(stats))
-  } catch {
-    // ignore
-  }
+const EMPTY_STATS: UserStats = {
+  games_played: 0,
+  wins_count: 0,
+  win_rate_pct: 0,
+  accuracy_pct: 0,
+  avg_solve_time_sec: 0,
+  best_solve_time_sec: null,
+  intellect_rating: 1000,
+  current_streak_days: 0,
 }
 
 function formatSeconds(sec: number | null | undefined): string {
@@ -57,12 +35,12 @@ function formatSeconds(sec: number | null | undefined): string {
   return mins > 0 ? `${mins} м ${rem} с` : `${rem} с`
 }
 
-export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
-  const { user, isAuthenticated } = useAuth()
+export function SudokuTab() {
+  const { user, isAuthenticated, loginWithYandex } = useAuth()
 
   const [gridsList, setGridsList] = useState<SudokuGridSummary[]>([])
   const [grid, setGrid] = useState<SudokuGridResponse | null>(null)
-  const [stats, setStats] = useState<UserStats>(() => loadLocalStats())
+  const [stats, setStats] = useState<UserStats>(EMPTY_STATS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -72,7 +50,6 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
   const [submittingMove, setSubmittingMove] = useState(false)
   const [gameStatus, setGameStatus] = useState<'in_progress' | 'won' | 'deadlock'>('in_progress')
   const [lastMove, setLastMove] = useState<LastMoveInfo | null>(null)
-  const [startedAtMs, setStartedAtMs] = useState<number>(Date.now())
 
   // Pop-up modal for facts when completing a row or column (3/3)
   const [factQueue, setFactQueue] = useState<CompletedFact[]>([])
@@ -80,7 +57,7 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
 
   const refreshStats = useCallback(async () => {
     if (!isAuthenticated) {
-      setStats(loadLocalStats())
+      setStats(EMPTY_STATS)
       return
     }
     try {
@@ -106,7 +83,6 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
       setGameStatus('in_progress')
       setLastMove(null)
       setFactQueue([])
-      setStartedAtMs(Date.now())
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось загрузить сетку 3×3')
     } finally {
@@ -195,37 +171,8 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
 
       setGameStatus(result.game_status)
 
-      if (result.game_status === 'won' || result.game_status === 'deadlock') {
-        if (isAuthenticated) {
-          void refreshStats()
-        } else {
-          const elapsed = Math.max(1, Math.round((Date.now() - startedAtMs) / 1000))
-          const prev = loadLocalStats()
-          const nextGames = prev.games_played + 1
-          const nextWins = prev.wins_count + (result.game_status === 'won' ? 1 : 0)
-          const nextAvg =
-            result.game_status === 'won'
-              ? Math.round(((prev.avg_solve_time_sec * prev.wins_count + elapsed) / nextWins) * 10) / 10
-              : prev.avg_solve_time_sec
-          const nextBest =
-            result.game_status === 'won'
-              ? prev.best_solve_time_sec === null
-                ? elapsed
-                : Math.min(prev.best_solve_time_sec, elapsed)
-              : prev.best_solve_time_sec
-          const updated: UserStats = {
-            ...prev,
-            games_played: nextGames,
-            wins_count: nextWins,
-            win_rate_pct: Math.round((nextWins / nextGames) * 1000) / 10,
-            avg_solve_time_sec: nextAvg,
-            best_solve_time_sec: nextBest,
-            intellect_rating: 1000 + nextWins * 25 + (result.game_status === 'won' ? Math.max(0, 15 - Math.floor(elapsed / 15)) : 0),
-            current_streak_days: nextWins > 0 ? Math.max(1, prev.current_streak_days) : 0,
-          }
-          saveLocalStats(updated)
-          setStats(updated)
-        }
+      if ((result.game_status === 'won' || result.game_status === 'deadlock') && isAuthenticated) {
+        void refreshStats()
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка при проверке хода')
@@ -434,13 +381,13 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
             </h3>
             <p className="modal-subtitle">
               {isAuthenticated
-                ? `Учётная запись: ${user?.username}`
-                : 'Сохраняется локально в браузере. Войдите по почте для синхронизации с аккаунтом.'}
+                ? `Учётная запись Яндекс ID: ${user?.username}`
+                : 'Вы играете без авторизации — статистика не сохраняется. Войдите через Яндекс ID, чтобы сохранять прогресс.'}
             </p>
           </div>
-          {!isAuthenticated && onOpenAuth && (
-            <button type="button" className="btn btn-primary btn-sm" onClick={onOpenAuth}>
-              Войти по почте
+          {!isAuthenticated && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={loginWithYandex}>
+              Войти через Яндекс ID
             </button>
           )}
         </div>

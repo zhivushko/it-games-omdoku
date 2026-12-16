@@ -1,46 +1,36 @@
-import hashlib
-import hmac
 import os
 import secrets
 import time
 from contextlib import asynccontextmanager
-from typing import Annotated
+from urllib.parse import urlencode
 
+import httpx
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPBearer
-from pydantic import BaseModel, StringConstraints
 
 from .db import database
-from .mail_mcp import send_login_code
 
 SECRET = os.getenv("JWT_SECRET") or "omdoku-jwt-secret-2026-default-key"
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 PUBLIC = "id, username, full_name, role"
 
-
-def password_hash(password: str, salt: str | None = None) -> str:
-    salt = salt or secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 600_000)
-    return f"pbkdf2_sha256$600000${salt}${digest.hex()}"
+YANDEX_AUTHORIZE_URL = "https://oauth.yandex.ru/authorize"
+YANDEX_TOKEN_URL = "https://oauth.yandex.ru/token"
+YANDEX_USERINFO_URL = "https://login.yandex.ru/info"
 
 
 def init_auth_tables() -> None:
     with database(write=True) as db:
-        db.execute("""CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT 'player',
-            full_name TEXT NOT NULL DEFAULT '')""")
-        db.execute("""CREATE TABLE IF NOT EXISTS email_auth_codes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT NOT NULL,
-            code_hash TEXT NOT NULL,
-            full_name TEXT NOT NULL DEFAULT '',
-            expires_at INTEGER NOT NULL,
-            used INTEGER NOT NULL DEFAULT 0,
-            attempts INTEGER NOT NULL DEFAULT 0)""")
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL DEFAULT '',
+                role TEXT NOT NULL DEFAULT 'player',
+                full_name TEXT NOT NULL DEFAULT ''
+            )"""
+        )
 
 
 @asynccontextmanager
@@ -78,103 +68,129 @@ def current_user(request: Request, bearer=Depends(HTTPBearer(auto_error=False)))
     return dict(user)
 
 
-class EmailCodeRequest(BaseModel):
-    email: Text
-    full_name: str = ""
+def _frontend_redirect_base() -> str:
+    return (os.getenv("FRONTEND_URL") or "/").rstrip("/") or "/"
 
 
-class EmailCodeVerify(BaseModel):
-    email: Text
-    code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=6)]
+def _build_frontend_redirect(params: dict[str, str]) -> str:
+    base = _frontend_redirect_base()
+    sep = "&" if "?" in base else "?"
+    target = base if base != "/" else "/"
+    return f"{target}{sep}{urlencode(params)}"
 
 
-def _normalize_email(email: str) -> str:
-    cleaned = email.strip().lower()
-    if "@" not in cleaned or "." not in cleaned.split("@", 1)[1]:
-        raise HTTPException(422, "Некорректный адрес электронной почты")
-    return cleaned
-
-
-def _otp_hash(email: str, code: str) -> str:
-    return hmac.new(SECRET.encode(), f"{email}:{code}".encode(), hashlib.sha256).hexdigest()
-
-
-@router.post("/auth/email/request-code")
-def request_email_code(body: EmailCodeRequest):
-    """Генерирует 6-значный код и отправляет его на почту игрока."""
-    email = _normalize_email(body.email)
-    code = f"{secrets.randbelow(900000) + 100000}"
-    expires_at = int(time.time()) + 600
-    full_name = body.full_name.strip()
-
-    with database(write=True) as db:
-        db.execute("DELETE FROM email_auth_codes WHERE email=? AND used=0", (email,))
-        db.execute(
-            """INSERT INTO email_auth_codes(email, code_hash, full_name, expires_at, used, attempts)
-               VALUES(?, ?, ?, ?, 0, 0)""",
-            (email, _otp_hash(email, code), full_name, expires_at),
+@router.get("/auth/yandex/login")
+def yandex_oauth_login():
+    """Перенаправляет пользователя на страницу авторизации Яндекс ID (OAuth 2.0)."""
+    client_id = os.getenv("YANDEX_OAUTH_CLIENT_ID", "").strip()
+    redirect_uri = (
+        os.getenv("YANDEX_OAUTH_REDIRECT_URI", "").strip()
+        or "http://localhost:5173/api/auth/yandex/callback"
+    )
+    if not client_id:
+        raise HTTPException(
+            503,
+            "Яндекс ID OAuth не настроен: укажите YANDEX_OAUTH_CLIENT_ID и YANDEX_OAUTH_CLIENT_SECRET в .env",
         )
 
-    try:
-        delivery_info = send_login_code(email, code)
-    except Exception as exc:
-        raise HTTPException(502, f"Не удалось отправить письмо: {exc}") from exc
-
-    response: dict = {
-        "status": "sent",
-        "email": email,
-        "expires_in_sec": 600,
-        "delivery": delivery_info["delivery"],
-    }
-    if "dev_code" in delivery_info:
-        response["dev_code"] = delivery_info["dev_code"]
-    if "reason" in delivery_info:
-        response["reason"] = delivery_info["reason"]
-    return response
-
-
-@router.post("/auth/email/verify-code")
-def verify_email_code(body: EmailCodeVerify):
-    """Проверяет 6-значный код, создаёт или находит аккаунт игрока и выдаёт JWT."""
-    email = _normalize_email(body.email)
-    now = int(time.time())
-    expected_hash = _otp_hash(email, body.code)
-
-    with database(write=True) as db:
-        row = db.execute(
-            """SELECT id, code_hash, full_name, expires_at, used, attempts
-               FROM email_auth_codes
-               WHERE email=? AND used=0
-               ORDER BY id DESC LIMIT 1""",
-            (email,),
-        ).fetchone()
-        if not row:
-            raise HTTPException(400, "Код не запрашивался или уже использован")
-        if row["expires_at"] < now:
-            raise HTTPException(400, "Срок действия кода истёк")
-        if row["attempts"] >= 5:
-            raise HTTPException(429, "Превышено число попыток ввода кода")
-        if not hmac.compare_digest(row["code_hash"], expected_hash):
-            db.execute("UPDATE email_auth_codes SET attempts = attempts + 1 WHERE id=?", (row["id"],))
-            raise HTTPException(401, "Неверный код подтверждения")
-
-        db.execute("UPDATE email_auth_codes SET used=1 WHERE id=?", (row["id"],))
-        user_row = db.execute(f"SELECT {PUBLIC} FROM users WHERE username=?", (email,)).fetchone()
-        if not user_row:
-            display_name = row["full_name"] or email.split("@", 1)[0]
-            res = db.execute(
-                "INSERT INTO users(username, password_hash, role, full_name) VALUES(?,?,?,?)",
-                (email, password_hash(secrets.token_hex(16)), "player", display_name),
-            )
-            user_row = db.execute(f"SELECT {PUBLIC} FROM users WHERE id=?", (res.lastrowid,)).fetchone()
-        user = dict(user_row)
-
-    token = jwt.encode(
-        {"sub": str(user["id"]), "role": user["role"], "exp": now + 86400},
+    state_token = jwt.encode(
+        {"nonce": secrets.token_urlsafe(16), "exp": int(time.time()) + 600},
         SECRET,
         algorithm="HS256",
     )
-    return {"access_token": token, "token_type": "bearer", "user": user}
+    query = urlencode(
+        {
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "state": state_token,
+        }
+    )
+    return RedirectResponse(f"{YANDEX_AUTHORIZE_URL}?{query}", status_code=302)
+
+
+@router.get("/auth/yandex/callback")
+def yandex_oauth_callback(
+    code: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+    error: str | None = Query(default=None),
+):
+    """Принимает OAuth-код от Яндекс ID, получает профиль игрока и возвращает JWT на фронтенд."""
+    if error or not code:
+        return RedirectResponse(_build_frontend_redirect({"auth_error": error or "cancelled"}), status_code=302)
+
+    if state:
+        try:
+            jwt.decode(state, SECRET, algorithms=["HS256"], options={"require": ["exp", "nonce"]})
+        except jwt.InvalidTokenError:
+            return RedirectResponse(_build_frontend_redirect({"auth_error": "invalid_state"}), status_code=302)
+
+    client_id = os.getenv("YANDEX_OAUTH_CLIENT_ID", "").strip()
+    client_secret = os.getenv("YANDEX_OAUTH_CLIENT_SECRET", "").strip()
+    redirect_uri = (
+        os.getenv("YANDEX_OAUTH_REDIRECT_URI", "").strip()
+        or "http://localhost:5173/api/auth/yandex/callback"
+    )
+    if not client_id or not client_secret:
+        return RedirectResponse(_build_frontend_redirect({"auth_error": "oauth_not_configured"}), status_code=302)
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            token_resp = client.post(
+                YANDEX_TOKEN_URL,
+                data={
+                    "grant_type": "authorization_code",
+                    "code": code,
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "redirect_uri": redirect_uri,
+                },
+            )
+            token_resp.raise_for_status()
+            ya_token = token_resp.json().get("access_token")
+            if not ya_token:
+                raise ValueError("Missing access_token from Yandex")
+
+            info_resp = client.get(
+                YANDEX_USERINFO_URL,
+                params={"format": "json"},
+                headers={"Authorization": f"OAuth {ya_token}"},
+            )
+            info_resp.raise_for_status()
+            profile = info_resp.json()
+    except Exception:
+        return RedirectResponse(_build_frontend_redirect({"auth_error": "yandex_exchange_failed"}), status_code=302)
+
+    email = (profile.get("default_email") or "").strip().lower()
+    ya_login = (profile.get("login") or profile.get("id") or "yandex_user").strip()
+    username = email or f"{ya_login}@yandex.ru"
+    full_name = (
+        profile.get("real_name")
+        or profile.get("display_name")
+        or f"{profile.get('first_name', '')} {profile.get('last_name', '')}".strip()
+        or ya_login
+    )
+
+    with database(write=True) as db:
+        user_row = db.execute(f"SELECT {PUBLIC} FROM users WHERE username=?", (username,)).fetchone()
+        if not user_row:
+            res = db.execute(
+                "INSERT INTO users(username, password_hash, role, full_name) VALUES(?, '', 'player', ?)",
+                (username, full_name),
+            )
+            user_row = db.execute(f"SELECT {PUBLIC} FROM users WHERE id=?", (res.lastrowid,)).fetchone()
+        else:
+            db.execute("UPDATE users SET full_name=? WHERE id=?", (full_name, user_row["id"]))
+            user_row = db.execute(f"SELECT {PUBLIC} FROM users WHERE id=?", (user_row["id"],)).fetchone()
+        user = dict(user_row)
+
+    now = int(time.time())
+    app_token = jwt.encode(
+        {"sub": str(user["id"]), "role": "player", "exp": now + 86400 * 7},
+        SECRET,
+        algorithm="HS256",
+    )
+    return RedirectResponse(_build_frontend_redirect({"auth_token": app_token}), status_code=302)
 
 
 @router.get("/auth/me")

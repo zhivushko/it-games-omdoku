@@ -9,21 +9,6 @@ export interface User {
   role: UserRole
 }
 
-export interface EmailCodeRequestResponse {
-  status: string
-  email: string
-  expires_in_sec: number
-  delivery: 'yandex_mcp' | 'yandex_smtp_password' | 'yandex_smtp_xoauth2' | 'dev_fallback'
-  dev_code?: string
-  reason?: string
-}
-
-export interface AuthResponse {
-  access_token: string
-  token_type: string
-  user: User
-}
-
 export interface HealthResponse {
   status: string
   service?: string
