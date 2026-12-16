@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import { AuthModal } from './components/AuthModal'
 import { Header } from './components/Header'
+import { QuizTab } from './components/QuizTab'
+import { SituationsTab } from './components/SituationsTab'
 import { SudokuTab } from './components/SudokuTab'
+import { WordleTab } from './components/WordleTab'
 import { AuthProvider } from './context/AuthContext'
 import type { TabId } from './types/api'
 
@@ -29,10 +32,13 @@ function AppContent() {
 
       <main className="page-main">
         {activeTab === 'sudoku' && <SudokuTab onOpenAuth={() => setAuthModalOpen(true)} />}
+        {activeTab === 'wordle' && <WordleTab />}
+        {activeTab === 'situations' && <SituationsTab />}
+        {activeTab === 'quiz' && <QuizTab onNavigateTab={setActiveTab} />}
       </main>
 
       <footer className="site-footer">
-        Омскодоку: Пасьянс • Модуль Д • Команда № 13
+        ОмДоку • Игровая платформа ИТ-профориентации Омской области
       </footer>
 
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />

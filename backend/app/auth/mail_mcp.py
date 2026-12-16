@@ -181,9 +181,9 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
     from_email = os.getenv("YANDEX_MAIL_USER", "").strip()
     app_password = os.getenv("YANDEX_MAIL_APP_PASSWORD", "").strip()
 
-    subject = "Код входа в «Омскодоку: Пасьянс»"
+    subject = "Код входа в «ОмДоку»"
     body = (
-        f"Ваш одноразовый код для входа в «Омскодоку: Пасьянс»: {code}\n\n"
+        f"Ваш одноразовый код для входа в «ОмДоку»: {code}\n\n"
         "Код действителен 10 минут. Если вы не запрашивали вход, просто проигнорируйте это письмо."
     )
 
