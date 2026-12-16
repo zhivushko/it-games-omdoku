@@ -14,6 +14,7 @@ dist/
 # Environment & logs
 .env
 .env.*
+!.env.example
 *.log
 
 # OS & DB
