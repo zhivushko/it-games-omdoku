@@ -127,6 +127,7 @@ export const api = {
       expires_in_sec: number
       delivery: 'yandex_mcp' | 'yandex_smtp_password' | 'yandex_smtp_xoauth2' | 'dev_fallback'
       dev_code?: string
+      reason?: string
     }>('/api/auth/email/request-code', {
       method: 'POST',
       body: JSON.stringify(payload),

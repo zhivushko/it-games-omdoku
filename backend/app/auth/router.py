@@ -168,6 +168,8 @@ def request_email_code(body: EmailCodeRequest):
     }
     if "dev_code" in delivery_info:
         response["dev_code"] = delivery_info["dev_code"]
+    if "reason" in delivery_info:
+        response["reason"] = delivery_info["reason"]
     return response
 
 

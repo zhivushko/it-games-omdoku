@@ -54,7 +54,8 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       const res = await api.requestEmailCode({ email: email.trim(), full_name: fullName.trim() })
       setCodeSent(true)
       if (res.delivery === 'dev_fallback' && res.dev_code) {
-        setDeliveryHint(`Dev-режим (токен Яндекс MCP не задан): код ${res.dev_code}`)
+        const reason = res.reason ? ` (${res.reason})` : ''
+        setDeliveryHint(`Резервный режим${reason}: код ${res.dev_code}`)
       } else {
         setDeliveryHint(`Код отправлен на ${res.email} через Яндекс Почту`)
       }

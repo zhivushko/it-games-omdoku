@@ -203,7 +203,11 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
             if strict:
                 raise
             logger.warning("Ошибка SMTP Яндекс Почты (%s). [DEV] Код для %s: %s", exc, to_email, code)
-            return {"delivery": "dev_fallback", "dev_code": code}
+            return {
+                "delivery": "dev_fallback",
+                "dev_code": code,
+                "reason": "Токен не имеет прав на SMTP (нужен YANDEX_MAIL_APP_PASSWORD в .env)",
+            }
 
     if token and token != PLACEHOLDER_TOKEN:
         try:
@@ -214,7 +218,11 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
             if strict:
                 raise
             logger.warning("Ошибка подключения к MCP Яндекс Почты (%s). [DEV] Код для %s: %s", exc, to_email, code)
-            return {"delivery": "dev_fallback", "dev_code": code}
+            return {
+                "delivery": "dev_fallback",
+                "dev_code": code,
+                "reason": "Ошибка подключения к MCP Яндекс Почты",
+            }
         logger.warning(
             "MCP %s не предоставляет инструмент прямой отправки (только чтение/черновики). "
             "Для реальной отправки задайте YANDEX_MAIL_USER и YANDEX_MAIL_APP_PASSWORD в .env. "
@@ -223,7 +231,11 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
             to_email,
             code,
         )
-        return {"delivery": "dev_fallback", "dev_code": code}
+        return {
+            "delivery": "dev_fallback",
+            "dev_code": code,
+            "reason": "MCP Яндекс 360 разрешает только чтение/черновики (для отправки нужен YANDEX_MAIL_APP_PASSWORD)",
+        }
 
     logger.warning("[DEV] YANDEX_MAIL_OAUTH_TOKEN не задан. Код для %s: %s", to_email, code)
-    return {"delivery": "dev_fallback", "dev_code": code}
+    return {"delivery": "dev_fallback", "dev_code": code, "reason": "Токен не задан"}
