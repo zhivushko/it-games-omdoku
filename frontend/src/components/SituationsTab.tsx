@@ -12,6 +12,7 @@ export function SituationsTab() {
   const [loading, setLoading] = useState(true)
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [startedAtMs, setStartedAtMs] = useState<number>(Date.now())
 
   const currentCase = cases[activeIdx] ?? null
 
@@ -30,6 +31,7 @@ export function SituationsTab() {
     setSelectedCardId(null)
     setResult(null)
     setError(null)
+    setStartedAtMs(Date.now())
   }, [])
 
   const cardsById = useMemo(() => {
@@ -73,7 +75,8 @@ export function SituationsTab() {
     setChecking(true)
     setError(null)
     try {
-      const res = await api.checkSituation(currentCase.id, assignments)
+      const elapsed = Math.max(1, Math.round((Date.now() - startedAtMs) / 1000))
+      const res = await api.checkSituation(currentCase.id, assignments, elapsed)
       setResult(res)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка проверки решения')

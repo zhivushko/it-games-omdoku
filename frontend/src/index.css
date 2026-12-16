@@ -1843,3 +1843,97 @@ textarea {
   border: 1px solid rgba(168, 85, 247, 0.3);
   color: #e9d5ff;
 }
+
+
+/* Royal Violet, Indigo & Magenta Abstract Palette (Image 2 style) */
+:root {
+  --bg: #240768;
+  --surface: #2f0e7d;
+  --surface-alt: #3b1794;
+  --border: rgba(186, 134, 255, 0.32);
+  --border-strong: rgba(232, 60, 255, 0.55);
+  --text: #ffffff;
+  --text-muted: #ddd0ff;
+  --text-light: #bfa7ff;
+
+  --primary: #e02ef0;
+  --primary-hover: #ee52ff;
+  --primary-soft: rgba(224, 46, 240, 0.2);
+  --primary-border: rgba(232, 60, 255, 0.55);
+}
+
+body {
+  background-color: #240768 !important;
+  background-image:
+    radial-gradient(circle at 86% 24%, rgba(99, 102, 241, 0.42), transparent 36%),
+    radial-gradient(circle at 72% 82%, rgba(217, 70, 239, 0.36), transparent 40%),
+    radial-gradient(circle at 18% 88%, rgba(168, 85, 247, 0.32), transparent 38%),
+    radial-gradient(circle at 52% 6%, rgba(192, 38, 211, 0.28), transparent 34%),
+    radial-gradient(rgba(221, 208, 255, 0.14) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 28px 28px !important;
+  background-attachment: fixed !important;
+}
+
+.site-header {
+  background: rgba(31, 7, 89, 0.84) !important;
+  border-bottom: 1px solid rgba(196, 148, 255, 0.32) !important;
+  box-shadow: 0 6px 28px rgba(14, 3, 46, 0.55) !important;
+}
+
+.brand-logo {
+  background: linear-gradient(135deg, #e02ef0 0%, #6366f1 100%) !important;
+  box-shadow: 0 0 20px rgba(224, 46, 240, 0.5), 0 0 28px rgba(99, 102, 241, 0.4) !important;
+}
+
+.panel,
+.modal-card {
+  background: rgba(44, 14, 114, 0.78) !important;
+  border: 1px solid rgba(186, 134, 255, 0.34) !important;
+  box-shadow: 0 12px 36px rgba(15, 3, 52, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.stat-tile,
+.profile-game-tile,
+.opportunity-card,
+.deck-card,
+.sudoku-cell,
+.quiz-option-btn,
+.situation-slot {
+  background: rgba(33, 9, 92, 0.76) !important;
+  border-color: rgba(186, 134, 255, 0.34) !important;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #e02ef0 0%, #7c3aed 100%) !important;
+  border-color: rgba(240, 140, 255, 0.65) !important;
+  box-shadow: 0 0 18px rgba(224, 46, 240, 0.45) !important;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ee52ff 0%, #8b5cf6 100%) !important;
+  box-shadow: 0 0 24px rgba(224, 46, 240, 0.68) !important;
+}
+
+.btn-secondary {
+  background: rgba(61, 24, 148, 0.85) !important;
+  border-color: rgba(186, 134, 255, 0.45) !important;
+}
+
+.sudoku-col-header {
+  background: linear-gradient(135deg, rgba(224, 46, 240, 0.42), rgba(99, 102, 241, 0.48)) !important;
+  border-color: rgba(232, 121, 249, 0.55) !important;
+}
+
+.sudoku-row-header {
+  background: linear-gradient(135deg, rgba(76, 29, 149, 0.9), rgba(59, 23, 148, 0.92)) !important;
+  border-color: rgba(186, 134, 255, 0.5) !important;
+}
+
+.chip-btn--active {
+  background: linear-gradient(135deg, #e02ef0 0%, #6366f1 100%) !important;
+}
+
+.site-footer {
+  background: rgba(31, 7, 89, 0.85) !important;
+  border-top: 1px solid rgba(186, 134, 255, 0.28) !important;
+}
