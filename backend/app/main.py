@@ -4,13 +4,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth.router import router as auth_router
-from app.events.router import router as events_router
-from app.rating.router import router as rating_router
 from app.sudoku.router import router as sudoku_router
 
 
 def run_startup_seeders() -> None:
-    """Вызов сидеров БД при старте приложения."""
+    """Инициализация БД и сидер судоку 3×3 при старте приложения."""
     from app.parsers.seeder import seed_all
 
     seed_all()
@@ -24,8 +22,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Омскодоку: Пасьянс — API",
-    version="0.1.0",
-    description="MVP API для команды № 13 (Модуль Д, Чемпионат iTИгры ТОП-ИТ).",
+    version="0.2.0",
+    description="API сервиса «Омскодоку: Пасьянс» (судоку 3×3 и статистика игрока).",
     lifespan=lifespan,
 )
 
@@ -38,8 +36,6 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
-app.include_router(events_router)
-app.include_router(rating_router)
 app.include_router(sudoku_router)
 
 

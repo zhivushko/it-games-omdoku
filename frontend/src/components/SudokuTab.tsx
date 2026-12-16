@@ -10,7 +10,7 @@ import type {
 } from '../types/api'
 
 interface SudokuTabProps {
-  onNavigateToEvents: (topic: string) => void
+  onNavigateToEvents?: (topic: string) => void
 }
 
 interface LastMoveInfo extends SudokuMoveResponse {
@@ -400,13 +400,15 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => onNavigateToEvents(lastMove.it_domain || activeTopic)}
-              >
-                Мероприятия Омска по направлению «{lastMove.it_domain || activeTopic}» →
-              </button>
+              {onNavigateToEvents && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => onNavigateToEvents(lastMove.it_domain || activeTopic)}
+                >
+                  Мероприятия Омска по направлению «{lastMove.it_domain || activeTopic}» →
+                </button>
+              )}
 
               {lastMove.sourceUrl && (
                 <a
@@ -435,13 +437,15 @@ export function SudokuTab({ onNavigateToEvents }: SudokuTabProps) {
             <h3 className="panel-title">Статистика игрока</h3>
             <p className="modal-subtitle">Прогресс, скорость решения и рейтинг интеллекта</p>
           </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => onNavigateToEvents(activeTopic)}
-          >
-            Мероприятия Омска по направлению →
-          </button>
+          {onNavigateToEvents && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => onNavigateToEvents(activeTopic)}
+            >
+              Мероприятия Омска по направлению →
+            </button>
+          )}
         </div>
 
         <div className="stats-grid">

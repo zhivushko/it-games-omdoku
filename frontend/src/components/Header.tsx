@@ -9,10 +9,7 @@ interface HeaderProps {
 }
 
 const TABS: { id: TabId; label: string; adminOnly?: boolean }[] = [
-  { id: 'events', label: 'Календарь ИТ-мероприятий' },
-  { id: 'companies', label: 'ТОП-10 ИТ-компаний Омска' },
   { id: 'sudoku', label: 'Пасьянс дня 3×3' },
-  { id: 'admin', label: 'Админ-панель', adminOnly: true },
 ]
 
 export function Header({ activeTab, onSelectTab, onOpenAuth, apiConnected }: HeaderProps) {
@@ -37,7 +34,7 @@ export function Header({ activeTab, onSelectTab, onOpenAuth, apiConnected }: Hea
                 />
               )}
             </div>
-            <p className="brand-subtitle">ИТ-мероприятия, рейтинг компаний и пасьянс дня Омской области</p>
+            <p className="brand-subtitle">Профориентационное судоку 3×3 и статистика игрока</p>
           </div>
         </div>
 

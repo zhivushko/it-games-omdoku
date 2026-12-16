@@ -98,3 +98,28 @@ def create_card(body: Card, user=moderator):
 @router.patch("/cards/{card_id}/approve")
 def approve_card(card_id: int, user=moderator):
     return approve("cards", card_id)
+
+
+@router.get("/stats")
+def sudoku_stats(user=Depends(current_user)):
+    """Статистика игрока судоку 3×3."""
+    user_id = user["id"] if isinstance(user, dict) else user.id
+    with database() as db:
+        rows = db.execute(
+            "SELECT status, solve_time_sec FROM game_sessions WHERE user_id = ?",
+            (user_id,),
+        ).fetchall()
+    played = len(rows)
+    wins = [r["solve_time_sec"] for r in rows if r["status"] == "won"]
+    wins_count = len(wins)
+    times = [t for t in wins if t is not None and t >= 0]
+    avg_time = round(sum(times) / len(times), 2) if times else 0.0
+    best_time = min(times, default=None)
+    return {
+        "games_played": played,
+        "wins_count": wins_count,
+        "avg_solve_time_sec": avg_time,
+        "best_solve_time_sec": best_time,
+        "intellect_rating": 1000 + 25 * wins_count,
+        "current_streak_days": 1 if wins_count > 0 else 0,
+    }
