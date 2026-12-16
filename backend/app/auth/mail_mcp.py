@@ -203,10 +203,15 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
             if strict:
                 raise
             logger.warning("Ошибка SMTP Яндекс Почты (%s). [DEV] Код для %s: %s", exc, to_email, code)
+            hint = (
+                "Включите доступ почтовых программ (IMAP/SMTP) в настройках Яндекс Почты"
+                if app_password
+                else "Токен не имеет прав на SMTP (нужен YANDEX_MAIL_APP_PASSWORD в .env)"
+            )
             return {
                 "delivery": "dev_fallback",
                 "dev_code": code,
-                "reason": "Токен не имеет прав на SMTP (нужен YANDEX_MAIL_APP_PASSWORD в .env)",
+                "reason": hint,
             }
 
     if token and token != PLACEHOLDER_TOKEN:
