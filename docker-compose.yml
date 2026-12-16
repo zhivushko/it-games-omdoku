@@ -1,12 +1,38 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-omskodoku}
+      POSTGRES_USER: ${DB_USER:-omskodoku}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-omskodoku_pass}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-omskodoku} -d ${DB_NAME:-omskodoku}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   backend:
     build: ./backend
+    env_file:
+      - .env
     ports:
       - "8000:8000"
     environment:
       - JWT_SECRET=${JWT_SECRET:-omskodoku-jwt-secret-2026}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://omskodoku:omskodoku_pass@db:5432/omskodoku}
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-5432}
     volumes:
       - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -16,3 +42,6 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+volumes:
+  pgdata:
