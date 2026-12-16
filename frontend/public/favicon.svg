@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="tileFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a1496" />
+      <stop offset="100%" stop-color="#240768" />
+    </linearGradient>
+
+    <linearGradient id="neonBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e02ef0" />
+      <stop offset="55%" stop-color="#ee52ff" />
+      <stop offset="100%" stop-color="#ffd60a" />
+    </linearGradient>
+
+    <linearGradient id="activeBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd60a" />
+      <stop offset="50%" stop-color="#e02ef0" />
+      <stop offset="100%" stop-color="#ffe659" />
+    </linearGradient>
+
+    <linearGradient id="trailGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e02ef0" stop-opacity="0" />
+      <stop offset="50%" stop-color="#e02ef0" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#ffd60a" stop-opacity="1" />
+    </linearGradient>
+
+    <linearGradient id="cursorFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ee52ff" />
+      <stop offset="100%" stop-color="#e02ef0" />
+    </linearGradient>
+
+    <filter id="glowPink" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="glowSoft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#0d0229" flood-opacity="0.65" />
+    </filter>
+  </defs>
+
+  
+  <g filter="url(#glowSoft)">
+    
+    <rect x="22" y="30" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" />
+    <rect x="28" y="36" width="42" height="42" rx="8" stroke="#ffe659" stroke-opacity="0.28" stroke-width="1.2" />
+
+    <rect x="90" y="30" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" />
+    <rect x="96" y="36" width="42" height="42" rx="8" stroke="#ffe659" stroke-opacity="0.28" stroke-width="1.2" />
+
+    <rect x="158" y="30" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" />
+    <rect x="164" y="36" width="42" height="42" rx="8" stroke="#ffe659" stroke-opacity="0.28" stroke-width="1.2" />
+
+    
+    <rect x="22" y="98" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" />
+    <rect x="28" y="104" width="42" height="42" rx="8" stroke="#ffe659" stroke-opacity="0.28" stroke-width="1.2" />
+
+    
+    <rect x="90" y="98" width="54" height="54" rx="13" fill="#240768" fill-opacity="0.55" stroke="#e02ef0" stroke-opacity="0.55" stroke-width="2.2" stroke-dasharray="6 5" />
+
+    <rect x="158" y="98" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" opacity="0.45" />
+
+    
+    <rect x="22" y="166" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" />
+    <rect x="28" y="172" width="42" height="42" rx="8" stroke="#ffe659" stroke-opacity="0.28" stroke-width="1.2" />
+
+    <rect x="90" y="166" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" />
+    <rect x="96" y="172" width="42" height="42" rx="8" stroke="#ffe659" stroke-opacity="0.28" stroke-width="1.2" />
+
+    <rect x="158" y="166" width="54" height="54" rx="13" fill="url(#tileFill)" stroke="url(#neonBorder)" stroke-width="3" />
+    <rect x="164" y="172" width="42" height="42" rx="8" stroke="#ffe659" stroke-opacity="0.28" stroke-width="1.2" />
+  </g>
+
+  
+  <path d="M 110 132 Q 134 108 166 108" stroke="url(#trailGrad)" stroke-width="6" stroke-linecap="round" filter="url(#glowPink)" />
+  <path d="M 118 138 Q 140 120 164 118" stroke="#ffe659" stroke-opacity="0.65" stroke-width="2.5" stroke-linecap="round" />
+
+  
+  <g transform="translate(184 112) rotate(11)" filter="url(#glowPink)">
+    <rect x="-29" y="-29" width="58" height="58" rx="14" fill="#2f0e7d" stroke="url(#activeBorder)" stroke-width="3.8" />
+    <rect x="-22" y="-22" width="44" height="44" rx="9" stroke="#ffe659" stroke-opacity="0.55" stroke-width="1.5" />
+  </g>
+
+  
+  <g filter="url(#glowPink)">
+    <path d="M 192 114 L 196 164 L 210 150 L 222 172 L 233 166 L 221 144 L 240 140 Z" fill="url(#cursorFill)" stroke="#ffd60a" stroke-width="3" stroke-linejoin="round" />
+  </g>
+
+  
+  <path d="M 228 66 L 231 74 L 239 77 L 231 80 L 228 88 L 225 80 L 217 77 L 225 74 Z" fill="#ffe659" />
+  <path d="M 148 92 L 150 97 L 155 99 L 150 101 L 148 106 L 146 101 L 141 99 L 146 97 Z" fill="#ee52ff" />
+</svg>

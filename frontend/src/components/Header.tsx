@@ -29,7 +29,7 @@ export function Header({ activeTab, onSelectTab, apiConnected }: HeaderProps) {
           title="На главную «ОмДоку»"
         >
           <div className="brand-logo" aria-hidden="true">
-            <span>ОД</span>
+            <img src="./favicon.svg" alt="" className="brand-logo-img" />
           </div>
           <div>
             <div className="brand-title-row">
