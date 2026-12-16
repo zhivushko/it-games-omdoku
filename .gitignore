@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Node / Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Environment & logs
+.env
+.env.*
+*.log
+
+# OS & DB
+.DS_Store
+Thumbs.db
+*.db
+*.sqlite3
