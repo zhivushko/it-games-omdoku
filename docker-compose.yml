@@ -30,6 +30,11 @@ services:
       - DB_PORT=${DB_PORT:-5432}
     volumes:
       - ./data:/app/data
+      - ./backend/app:/app/app
+    dns:
+      - 77.88.8.8
+      - 8.8.8.8
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     depends_on:
       db:
         condition: service_healthy

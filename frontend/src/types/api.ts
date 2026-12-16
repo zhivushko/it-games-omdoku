@@ -1,4 +1,4 @@
-export type UserRole = 'guest' | 'partner' | 'moderator' | 'admin'
+export type UserRole = 'guest' | 'player' | 'partner' | 'moderator' | 'admin'
 
 export type TabId = 'events' | 'companies' | 'sudoku' | 'admin'
 
@@ -12,6 +12,24 @@ export interface User {
 export interface LoginRequest {
   username: string
   password: string
+}
+
+export interface EmailCodeRequest {
+  email: string
+  full_name?: string
+}
+
+export interface EmailCodeRequestResponse {
+  status: string
+  email: string
+  expires_in_sec: number
+  delivery: 'yandex_mcp' | 'yandex_smtp_password' | 'yandex_smtp_xoauth2' | 'dev_fallback'
+  dev_code?: string
+}
+
+export interface EmailCodeVerifyRequest {
+  email: string
+  code: string
 }
 
 export interface LoginResponse {
