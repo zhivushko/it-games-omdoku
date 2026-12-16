@@ -187,20 +187,34 @@ def send_login_code(to_email: str, code: str) -> dict[str, Any]:
         "Код действителен 10 минут. Если вы не запрашивали вход, просто проигнорируйте это письмо."
     )
 
+    strict = os.getenv("MAIL_STRICT", "").strip().lower() in ("1", "true", "yes")
+
     if from_email and (app_password or (token and token != PLACEHOLDER_TOKEN)):
-        return _send_via_yandex_smtp(
-            from_email=from_email,
-            to_email=to_email,
-            subject=subject,
-            body=body,
-            app_password=app_password,
-            oauth_token=token if token != PLACEHOLDER_TOKEN else "",
-        )
+        try:
+            return _send_via_yandex_smtp(
+                from_email=from_email,
+                to_email=to_email,
+                subject=subject,
+                body=body,
+                app_password=app_password,
+                oauth_token=token if token != PLACEHOLDER_TOKEN else "",
+            )
+        except Exception as exc:
+            if strict:
+                raise
+            logger.warning("Ошибка SMTP Яндекс Почты (%s). [DEV] Код для %s: %s", exc, to_email, code)
+            return {"delivery": "dev_fallback", "dev_code": code}
 
     if token and token != PLACEHOLDER_TOKEN:
-        mcp_result = _try_send_via_mcp(mcp_url, token, to_email, subject, body)
-        if mcp_result is not None:
-            return mcp_result
+        try:
+            mcp_result = _try_send_via_mcp(mcp_url, token, to_email, subject, body)
+            if mcp_result is not None:
+                return mcp_result
+        except Exception as exc:
+            if strict:
+                raise
+            logger.warning("Ошибка подключения к MCP Яндекс Почты (%s). [DEV] Код для %s: %s", exc, to_email, code)
+            return {"delivery": "dev_fallback", "dev_code": code}
         logger.warning(
             "MCP %s не предоставляет инструмент прямой отправки (только чтение/черновики). "
             "Для реальной отправки задайте YANDEX_MAIL_USER и YANDEX_MAIL_APP_PASSWORD в .env. "
