@@ -1511,3 +1511,149 @@ body {
     font-size: 0.8rem;
   }
 }
+
+
+/* High-contrast Dark Alerts, Aligned 3x3 Layout, SVG Badges & Animations */
+.alert {
+  background: rgba(168, 85, 247, 0.16) !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
+  color: #f5f3ff !important;
+}
+
+.alert--success {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border: 1px solid rgba(52, 211, 153, 0.65) !important;
+  color: #ecfdf5 !important;
+}
+
+.alert--success strong {
+  color: #6ee7b7 !important;
+}
+
+.alert--error {
+  background: rgba(244, 63, 94, 0.18) !important;
+  border: 1px solid rgba(251, 113, 133, 0.65) !important;
+  color: #fff1f2 !important;
+}
+
+.alert--warn {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1px solid rgba(251, 191, 36, 0.65) !important;
+  color: #fffbeb !important;
+}
+
+.sudoku-layout {
+  align-items: stretch !important;
+}
+
+.sudoku-col-header {
+  background: linear-gradient(135deg, rgba(255, 46, 147, 0.28), rgba(147, 51, 234, 0.35)) !important;
+  border: 1px solid rgba(255, 46, 147, 0.45) !important;
+  color: #fdf4ff !important;
+  box-shadow: 0 0 12px rgba(255, 46, 147, 0.16);
+}
+
+.sudoku-row-header {
+  background: linear-gradient(135deg, rgba(49, 24, 92, 0.9), rgba(29, 17, 58, 0.95)) !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
+  color: #f3e8ff !important;
+}
+
+.deck-card-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.card-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 46, 147, 0.16);
+  border: 1px solid rgba(255, 46, 147, 0.4);
+  color: #ff6eb4;
+  box-shadow: 0 0 10px rgba(255, 46, 147, 0.2);
+}
+
+.card-icon-badge--ok {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.25);
+}
+
+.sudoku-cell-domain {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* Smooth Animations */
+@keyframes panelFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes modalZoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.panel {
+  animation: panelFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.deck-card-enter {
+  animation: panelFadeUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.deck-card:hover {
+  transform: translateY(-2px);
+}
+
+.card-pop {
+  animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-card {
+  animation: modalZoomIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wordle-tile--correct,
+.wordle-tile--present,
+.wordle-tile--absent {
+  animation: cardPopIn 0.25s ease both;
+}

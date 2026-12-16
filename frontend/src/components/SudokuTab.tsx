@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import { DomainIcon } from './DomainIcon'
 import type {
   CompletedFact,
   SudokuCard,
@@ -300,64 +301,64 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
           {loading ? (
             <div className="empty-state">Загрузка сетки 3×3...</div>
           ) : grid && grid.row_cats.length === 3 && grid.col_cats.length === 3 ? (
-            <div className="sudoku-grid-wrapper">
-              <div className="sudoku-grid">
-                <div className="sudoku-corner">Строка \ Столбец</div>
-                {grid.col_cats.map((colCat, colIdx) => (
+            <div className="sudoku-board">
+              <div className="sudoku-corner">Строка \ Столбец</div>
+              {grid.col_cats.map((colCat, colIdx) => (
+                <div
+                  key={`col-${colIdx}`}
+                  className={`sudoku-col-header ${completedCols.has(colIdx) ? 'sudoku-axis-header--done' : ''}`}
+                >
+                  {completedCols.has(colIdx) ? '✓ ' : ''}
+                  {colCat}
+                </div>
+              ))}
+
+              {grid.row_cats.map((rowCat, rowIdx) => (
+                <Fragment key={`row-${rowIdx}`}>
                   <div
-                    key={`col-${colIdx}`}
-                    className={`sudoku-axis-header ${completedCols.has(colIdx) ? 'sudoku-axis-header--done' : ''}`}
+                    className={`sudoku-row-header ${completedRows.has(rowIdx) ? 'sudoku-axis-header--done' : ''}`}
                   >
-                    {completedCols.has(colIdx) ? '✓ ' : ''}
-                    {colCat}
+                    {completedRows.has(rowIdx) ? '✓ ' : ''}
+                    {rowCat}
                   </div>
-                ))}
+                  {grid.col_cats.map((_, colIdx) => {
+                    const cellKey = `${rowIdx}-${colIdx}`
+                    const placed = placedCards[cellKey]
+                    const isWrong = wrongCellKey === cellKey
 
-                {grid.row_cats.map((rowCat, rowIdx) => (
-                  <div key={`row-group-${rowIdx}`} className="sudoku-row-group">
-                    <div
-                      className={`sudoku-axis-header sudoku-row-header ${completedRows.has(rowIdx) ? 'sudoku-axis-header--done' : ''}`}
-                    >
-                      {completedRows.has(rowIdx) ? '✓ ' : ''}
-                      {rowCat}
-                    </div>
-                    {grid.col_cats.map((_, colIdx) => {
-                      const cellKey = `${rowIdx}-${colIdx}`
-                      const placed = placedCards[cellKey]
-                      const isWrong = wrongCellKey === cellKey
-
-                      return (
-                        <button
-                          key={cellKey}
-                          type="button"
-                          className={`sudoku-cell ${placed ? 'sudoku-cell--filled' : ''} ${isWrong ? 'sudoku-cell--wrong' : ''} ${!placed && selectedCard ? 'sudoku-cell--ready' : ''}`}
-                          onClick={() => void handlePlaceCard(rowIdx, colIdx)}
-                          onDragOver={(e) => {
-                            if (!placed && gameStatus === 'in_progress') e.preventDefault()
-                          }}
-                          onDrop={(e) => {
-                            e.preventDefault()
-                            const cardId = Number(e.dataTransfer.getData('text/plain'))
-                            const dragged = remainingDeck.find((c) => c.id === cardId)
-                            if (dragged) void handlePlaceCard(rowIdx, colIdx, dragged)
-                          }}
-                          disabled={Boolean(placed) || submittingMove || gameStatus !== 'in_progress'}
-                        >
-                          {placed ? (
-                            <>
-                              <span className="sudoku-cell-check">✓</span>
-                              <span className="sudoku-cell-title">{placed.title}</span>
-                              <span className="sudoku-cell-domain">{placed.it_domain}</span>
-                            </>
-                          ) : (
-                            <span className="sudoku-cell-empty">{selectedCard ? '+ Поставить' : 'Пусто'}</span>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                ))}
-              </div>
+                    return (
+                      <button
+                        key={cellKey}
+                        type="button"
+                        className={`sudoku-cell ${placed ? 'sudoku-cell--filled card-pop' : ''} ${isWrong ? 'sudoku-cell--wrong' : ''} ${!placed && selectedCard ? 'sudoku-cell--selectable' : ''}`}
+                        onClick={() => void handlePlaceCard(rowIdx, colIdx)}
+                        onDragOver={(e) => {
+                          if (!placed && gameStatus === 'in_progress') e.preventDefault()
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault()
+                          const cardId = Number(e.dataTransfer.getData('text/plain'))
+                          const dragged = remainingDeck.find((c) => c.id === cardId)
+                          if (dragged) void handlePlaceCard(rowIdx, colIdx, dragged)
+                        }}
+                        disabled={Boolean(placed) || submittingMove || gameStatus !== 'in_progress'}
+                      >
+                        {placed ? (
+                          <>
+                            <span className="card-icon-badge card-icon-badge--ok">
+                              <DomainIcon domain={placed.it_domain} size={16} />
+                            </span>
+                            <span className="sudoku-cell-title">{placed.title}</span>
+                            <span className="sudoku-cell-domain">{placed.it_domain}</span>
+                          </>
+                        ) : (
+                          <span className="sudoku-cell-placeholder">{selectedCard ? '+ Поставить' : 'Пусто'}</span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </Fragment>
+              ))}
             </div>
           ) : (
             <div className="empty-state">Сетка 3×3 пока не загружена.</div>
@@ -378,7 +379,7 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
             <div className="empty-state">Все 9 карточек расставлены!</div>
           ) : (
             <div className="deck-list">
-              {remainingDeck.map((card) => {
+              {remainingDeck.map((card, idx) => {
                 const isSelected = card.id === selectedCardId
                 return (
                   <button
@@ -389,11 +390,19 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
                       e.dataTransfer.setData('text/plain', String(card.id))
                       setSelectedCardId(card.id)
                     }}
-                    className={`deck-card ${isSelected ? 'deck-card--selected' : ''}`}
+                    className={`deck-card deck-card-enter ${isSelected ? 'deck-card--selected' : ''}`}
+                    style={{ animationDelay: `${idx * 35}ms` }}
                     onClick={() => setSelectedCardId(card.id)}
                   >
-                    <div className="deck-card-title">{card.title}</div>
-                    <div className="deck-card-meta">{card.it_domain}</div>
+                    <div className="deck-card-row">
+                      <span className="card-icon-badge">
+                        <DomainIcon domain={card.it_domain} size={18} />
+                      </span>
+                      <div>
+                        <div className="deck-card-title">{card.title}</div>
+                        <div className="deck-card-meta">{card.it_domain}</div>
+                      </div>
+                    </div>
                   </button>
                 )
               })}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import type { SituationCard, SituationCaseItem, SituationCheckResponse } from '../types/api'
+import { DomainIcon } from './DomainIcon'
 
 export function SituationsTab() {
   const [cases, setCases] = useState<SituationCaseItem[]>([])
@@ -254,7 +255,7 @@ export function SituationsTab() {
               </p>
 
               <div className="deck-list">
-                {availableCards.map((card) => (
+                {availableCards.map((card, idx) => (
                   <button
                     key={card.id}
                     type="button"
@@ -263,10 +264,16 @@ export function SituationsTab() {
                       e.dataTransfer.setData('text/plain', card.id)
                       setSelectedCardId(card.id)
                     }}
-                    className={`deck-card ${selectedCardId === card.id ? 'deck-card--selected' : ''}`}
+                    className={`deck-card deck-card-enter ${selectedCardId === card.id ? 'deck-card--selected' : ''}`}
+                    style={{ animationDelay: `${idx * 35}ms` }}
                     onClick={() => setSelectedCardId(selectedCardId === card.id ? null : card.id)}
                   >
-                    <div className="deck-card-title">{card.text}</div>
+                    <div className="deck-card-row">
+                      <span className="card-icon-badge">
+                        <DomainIcon domain={card.text} size={16} />
+                      </span>
+                      <div className="deck-card-title">{card.text}</div>
+                    </div>
                   </button>
                 ))}
               </div>
