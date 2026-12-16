@@ -1,6 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import { useAuth } from '../context/AuthContext'
 import { DomainIcon } from './DomainIcon'
 import type {
   CompletedFact,
@@ -8,7 +7,6 @@ import type {
   SudokuGridResponse,
   SudokuGridSummary,
   SudokuMoveResponse,
-  UserStats,
 } from '../types/api'
 
 interface LastMoveInfo extends SudokuMoveResponse {
@@ -16,31 +14,9 @@ interface LastMoveInfo extends SudokuMoveResponse {
   sourceUrl?: string | null
 }
 
-const EMPTY_STATS: UserStats = {
-  games_played: 0,
-  wins_count: 0,
-  win_rate_pct: 0,
-  accuracy_pct: 0,
-  avg_solve_time_sec: 0,
-  best_solve_time_sec: null,
-  intellect_rating: 1000,
-  current_streak_days: 0,
-}
-
-function formatSeconds(sec: number | null | undefined): string {
-  if (sec === null || sec === undefined || Number.isNaN(sec)) return '—'
-  const rounded = Math.round(sec)
-  const mins = Math.floor(rounded / 60)
-  const rem = rounded % 60
-  return mins > 0 ? `${mins} м ${rem} с` : `${rem} с`
-}
-
 export function SudokuTab() {
-  const { user, isAuthenticated, loginWithYandex } = useAuth()
-
   const [gridsList, setGridsList] = useState<SudokuGridSummary[]>([])
   const [grid, setGrid] = useState<SudokuGridResponse | null>(null)
-  const [stats, setStats] = useState<UserStats>(EMPTY_STATS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -54,19 +30,6 @@ export function SudokuTab() {
   // Pop-up modal for facts when completing a row or column (3/3)
   const [factQueue, setFactQueue] = useState<CompletedFact[]>([])
   const activeFact = factQueue[0] ?? null
-
-  const refreshStats = useCallback(async () => {
-    if (!isAuthenticated) {
-      setStats(EMPTY_STATS)
-      return
-    }
-    try {
-      const serverStats = await api.getSudokuStats()
-      setStats(serverStats)
-    } catch {
-      // ignore
-    }
-  }, [isAuthenticated])
 
   const loadGrid = useCallback(async (opts?: { grid_id?: number; exclude_grid_id?: number }) => {
     setLoading(true)
@@ -93,10 +56,6 @@ export function SudokuTab() {
   useEffect(() => {
     void loadGrid()
   }, [loadGrid])
-
-  useEffect(() => {
-    void refreshStats()
-  }, [refreshStats, user?.id])
 
   const placedCardIds = useMemo(
     () => new Set(Object.values(placedCards).map((card) => card.id)),
@@ -170,10 +129,6 @@ export function SudokuTab() {
       }
 
       setGameStatus(result.game_status)
-
-      if ((result.game_status === 'won' || result.game_status === 'deadlock') && isAuthenticated) {
-        void refreshStats()
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка при проверке хода')
     } finally {
@@ -370,52 +325,6 @@ export function SudokuTab() {
             Сделайте первый ход — здесь появится объяснение карточки, а при закрытии строки или столбца откроется факт об ИТ в Омске.
           </p>
         )}
-      </section>
-
-      {/* Player Stats */}
-      <section className="panel">
-        <div className="panel-header">
-          <div>
-            <h3 className="panel-title">
-              {isAuthenticated ? `Статистика аккаунта • ${user?.full_name || user?.username}` : 'Статистика игрока'}
-            </h3>
-            <p className="modal-subtitle">
-              {isAuthenticated
-                ? `Учётная запись Яндекс ID: ${user?.username}`
-                : 'Вы играете без авторизации — статистика не сохраняется. Войдите через Яндекс ID, чтобы сохранять прогресс.'}
-            </p>
-          </div>
-          {!isAuthenticated && (
-            <button type="button" className="btn btn-primary btn-sm" onClick={loginWithYandex}>
-              Войти через Яндекс ID
-            </button>
-          )}
-        </div>
-
-        <div className="stats-grid">
-          <div className="stat-tile">
-            <div className="stat-label">Рейтинг интеллекта</div>
-            <div className="stat-value stat-value--accent">{stats.intellect_rating}</div>
-          </div>
-          <div className="stat-tile">
-            <div className="stat-label">Побед / Партий</div>
-            <div className="stat-value">
-              {stats.wins_count} / {stats.games_played}
-            </div>
-          </div>
-          <div className="stat-tile">
-            <div className="stat-label">Процент побед</div>
-            <div className="stat-value">{stats.win_rate_pct !== undefined ? `${stats.win_rate_pct}%` : '—'}</div>
-          </div>
-          <div className="stat-tile">
-            <div className="stat-label">Среднее время</div>
-            <div className="stat-value">{formatSeconds(stats.avg_solve_time_sec)}</div>
-          </div>
-          <div className="stat-tile">
-            <div className="stat-label">Лучшее время</div>
-            <div className="stat-value">{formatSeconds(stats.best_solve_time_sec)}</div>
-          </div>
-        </div>
       </section>
 
       {/* Fact Modal on Row/Column Completion */}

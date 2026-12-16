@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { api } from '../api/client'
 import type { TabId } from '../types/api'
 
 type ProfessionId = 'frontend' | 'backend' | 'devops' | 'qa' | 'security' | 'ml' | '1c' | 'analytics'
@@ -256,11 +257,39 @@ export function QuizTab({ onNavigateTab }: QuizTabProps) {
   }, [answers])
 
   const handleChoose = (optionIdx: number) => {
-    setAnswers((prev) => ({ ...prev, [currentQuestion.id]: optionIdx }))
+    const nextAnswers = { ...answers, [currentQuestion.id]: optionIdx }
+    setAnswers(nextAnswers)
     if (step + 1 < totalQuestions) {
       setStep(step + 1)
     } else {
       setFinished(true)
+      const scores: Record<ProfessionId, number> = {
+        frontend: 0,
+        backend: 0,
+        devops: 0,
+        qa: 0,
+        security: 0,
+        ml: 0,
+        '1c': 0,
+        analytics: 0,
+      }
+      QUESTIONS.forEach((q) => {
+        const idx = nextAnswers[q.id]
+        if (idx === undefined) return
+        const opt = q.options[idx]
+        if (!opt) return
+        Object.entries(opt.weights).forEach(([prof, pts]) => {
+          scores[prof as ProfessionId] += pts ?? 0
+        })
+      })
+      const topId = (Object.keys(scores) as ProfessionId[]).sort((a, b) => scores[b] - scores[a])[0]
+      void api
+        .completeQuiz({
+          profession_id: topId,
+          profession_name: PROFESSIONS[topId].name,
+          top_score: scores[topId],
+        })
+        .catch(() => {})
     }
   }
 

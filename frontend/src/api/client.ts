@@ -1,5 +1,7 @@
 import type {
   HealthResponse,
+  OpportunityItem,
+  ProfileStatsResponse,
   SituationCaseItem,
   SituationCheckResponse,
   SudokuGridResponse,
@@ -128,4 +130,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ answers }),
     }),
+
+  completeQuiz: (payload: { profession_id: string; profession_name: string; top_score: number }) =>
+    request<{ status: string; saved: boolean }>('/api/games/quiz/complete', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getProfileStats: () => request<ProfileStatsResponse>('/api/profile/stats'),
+
+  getOpportunities: () => request<{ items: OpportunityItem[]; total: number }>('/api/opportunities'),
 }

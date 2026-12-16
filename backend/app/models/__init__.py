@@ -10,8 +10,10 @@ from app.models.database import (
 )
 from app.models.models import (
     Card,
+    GameActivity,
     GameSession,
     Grid,
+    Opportunity,
     SessionMove,
     SituationCase,
     User,

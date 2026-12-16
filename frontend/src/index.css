@@ -1723,3 +1723,123 @@ textarea {
   font-size: 1.65rem;
   font-weight: 700;
 }
+
+
+/* Profile & Opportunities */
+.profile-games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.profile-game-tile {
+  text-align: left;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: rgba(11, 5, 24, 0.7);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.profile-game-tile:hover {
+  border-color: #ff2e93;
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(255, 46, 147, 0.25);
+}
+
+.profile-game-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: #f8f4ff;
+  margin-bottom: 0.25rem;
+}
+
+.profile-game-score {
+  font-size: 0.88rem;
+  color: #ff6eb4;
+  font-weight: 600;
+}
+
+.opportunities-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem;
+}
+
+.opportunity-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: rgba(11, 5, 24, 0.72);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.opportunity-card:hover {
+  border-color: #ff2e93;
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px rgba(255, 46, 147, 0.2);
+}
+
+.opportunity-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.opportunity-badges {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.opp-rating-pill {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(168, 85, 247, 0.18);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  color: #d8b4fe;
+}
+
+.opp-rating-pill--ok {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+}
+
+.opportunity-title {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  margin: 0 0 0.3rem;
+  color: #ffffff;
+}
+
+.opportunity-meta {
+  font-size: 0.85rem;
+  color: #ff6eb4;
+  margin-bottom: 0.55rem;
+}
+
+.opportunity-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin: 0 0 0.85rem;
+  line-height: 1.45;
+}
+
+.opp-stack-tag {
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  background: rgba(29, 17, 58, 0.9);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  color: #e9d5ff;
+}

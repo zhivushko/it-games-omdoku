@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import { Header } from './components/Header'
+import { ProfileTab } from './components/ProfileTab'
 import { QuizTab } from './components/QuizTab'
 import { SituationsTab } from './components/SituationsTab'
 import { SudokuTab } from './components/SudokuTab'
@@ -40,6 +41,7 @@ function AppContent() {
         {activeTab === 'wordle' && <WordleTab />}
         {activeTab === 'situations' && <SituationsTab />}
         {activeTab === 'quiz' && <QuizTab onNavigateTab={setActiveTab} />}
+        {activeTab === 'profile' && <ProfileTab onNavigateTab={setActiveTab} />}
       </main>
 
       <footer className="site-footer">
