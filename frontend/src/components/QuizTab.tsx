@@ -218,6 +218,7 @@ export function QuizTab({ onNavigateTab }: QuizTabProps) {
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [finished, setFinished] = useState(false)
+  const [startedAtMs, setStartedAtMs] = useState<number>(Date.now())
 
   const currentQuestion = QUESTIONS[step]
   const totalQuestions = QUESTIONS.length
@@ -283,11 +284,13 @@ export function QuizTab({ onNavigateTab }: QuizTabProps) {
         })
       })
       const topId = (Object.keys(scores) as ProfessionId[]).sort((a, b) => scores[b] - scores[a])[0]
+      const elapsed = Math.max(1, Math.round((Date.now() - startedAtMs) / 1000))
       void api
         .completeQuiz({
           profession_id: topId,
           profession_name: PROFESSIONS[topId].name,
           top_score: scores[topId],
+          solve_time_sec: elapsed,
         })
         .catch(() => {})
     }
@@ -297,6 +300,7 @@ export function QuizTab({ onNavigateTab }: QuizTabProps) {
     setStep(0)
     setAnswers({})
     setFinished(false)
+    setStartedAtMs(Date.now())
   }
 
   if (finished) {

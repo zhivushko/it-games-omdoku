@@ -96,15 +96,15 @@ export function ProfileTab({ onNavigateTab }: ProfileTabProps) {
                 <div className="stat-value">{stats ? `${stats.win_rate_pct}%` : '0%'}</div>
               </div>
               <div className="stat-tile">
-                <div className="stat-label">Точность в 3×3</div>
+                <div className="stat-label">Общая точность</div>
                 <div className="stat-value">{stats ? `${stats.accuracy_pct}%` : '0%'}</div>
               </div>
               <div className="stat-tile">
-                <div className="stat-label">Среднее время 3×3</div>
+                <div className="stat-label">Среднее время</div>
                 <div className="stat-value">{formatSeconds(stats?.avg_solve_time_sec)}</div>
               </div>
               <div className="stat-tile">
-                <div className="stat-label">Лучшее время 3×3</div>
+                <div className="stat-label">Лучшее время</div>
                 <div className="stat-value">{formatSeconds(stats?.best_solve_time_sec)}</div>
               </div>
             </div>
@@ -153,7 +153,6 @@ export function ProfileTab({ onNavigateTab }: ProfileTabProps) {
 
         <div className="opportunities-grid">
           {opportunities.map((opp) => {
-            const isUnlocked = rating >= opp.min_rating
             const applied = Boolean(appliedIds[opp.id])
             return (
               <article key={opp.id} className="opportunity-card">
@@ -163,9 +162,6 @@ export function ProfileTab({ onNavigateTab }: ProfileTabProps) {
                   </span>
                   <div className="opportunity-badges">
                     <span className="quiz-tech-badge">{opp.kind}</span>
-                    <span className={`opp-rating-pill ${isUnlocked ? 'opp-rating-pill--ok' : ''}`}>
-                      {isUnlocked ? '✓ Доступно' : `Рейтинг от ${opp.min_rating}`}
-                    </span>
                   </div>
                 </div>
 
