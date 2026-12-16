@@ -1971,7 +1971,17 @@ body {
 }
 
 .brand-logo {
-  border: 1.5px solid rgba(255, 214, 10, 0.55) !important;
+  background: rgba(36, 7, 104, 0.92) !important;
+  border: 1.5px solid rgba(255, 214, 10, 0.58) !important;
+  padding: 3px !important;
+  overflow: hidden;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
 }
 
 .btn-yellow {
