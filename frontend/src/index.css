@@ -33,7 +33,10 @@
   --shadow-md: 0 8px 28px rgba(5, 2, 14, 0.7), 0 0 18px rgba(168, 85, 247, 0.12);
   --shadow-lg: 0 20px 50px rgba(4, 1, 12, 0.85), 0 0 28px rgba(255, 46, 147, 0.22);
 
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bebas Neue', 'Montserrat', sans-serif;
+  --font-body: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  font-family: var(--font-body);
   color: var(--text);
   background-color: var(--bg);
   line-height: 1.5;
@@ -1656,4 +1659,59 @@ body {
 .wordle-tile--present,
 .wordle-tile--absent {
   animation: cardPopIn 0.25s ease both;
+}
+
+
+/* Typography: Bebas Neue (Display) + Montserrat (Body) */
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-body);
+}
+
+.brand-title,
+.brand-logo,
+.page-title,
+.panel-title,
+.modal-title,
+.quiz-winner-title,
+.stat-value,
+.wordle-tile {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.brand-title {
+  font-size: 1.85rem;
+  line-height: 1.05;
+}
+
+.brand-logo {
+  font-size: 1.35rem;
+}
+
+.page-title {
+  font-size: 2.05rem;
+  line-height: 1.1;
+}
+
+.panel-title {
+  font-size: 1.4rem;
+  line-height: 1.15;
+}
+
+.modal-title {
+  font-size: 1.65rem;
+  line-height: 1.1;
+}
+
+.stat-value {
+  font-size: 1.95rem;
+  line-height: 1.1;
+}
+
+.wordle-tile {
+  font-size: 1.85rem;
 }
