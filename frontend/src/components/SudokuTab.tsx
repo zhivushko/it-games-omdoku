@@ -396,12 +396,9 @@ export function SudokuTab({ onOpenAuth }: SudokuTabProps) {
                   >
                     <div className="deck-card-row">
                       <span className="card-icon-badge">
-                        <DomainIcon domain={card.it_domain} size={18} />
+                        <DomainIcon domain={card.title} size={18} />
                       </span>
-                      <div>
-                        <div className="deck-card-title">{card.title}</div>
-                        <div className="deck-card-meta">{card.it_domain}</div>
-                      </div>
+                      <div className="deck-card-title">{card.title}</div>
                     </div>
                   </button>
                 )
