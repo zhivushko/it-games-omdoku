@@ -8,6 +8,7 @@ export function SituationsTab() {
   const [activeIdx, setActiveIdx] = useState(0)
   const [assignments, setAssignments] = useState<Record<string, string>>({})
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
+  const [pickerSlotId, setPickerSlotId] = useState<string | null>(null)
   const [result, setResult] = useState<SituationCheckResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [checking, setChecking] = useState(false)
@@ -180,6 +181,8 @@ export function SituationsTab() {
                           placeCardInSlot(slot.id, selectedCardId)
                         } else if (chosenCard) {
                           removeCardFromSlot(slot.id)
+                        } else {
+                          setPickerSlotId(slot.id)
                         }
                       }}
                       onDragOver={(e) => e.preventDefault()}
@@ -201,7 +204,7 @@ export function SituationsTab() {
                         </div>
                       ) : (
                         <div className="situation-slot-placeholder">
-                          {selectedCardId ? '+ Поместить выбранную карточку' : 'Перетащите карточку или кликните'}
+                          {selectedCardId ? '+ Поместить выбранную карточку' : '+ Нажмите, чтобы выбрать из списка'}
                         </div>
                       )}
                       {slotCheck && !slotCheck.is_correct && (
@@ -282,6 +285,62 @@ export function SituationsTab() {
               </div>
             </aside>
           </div>
+
+          {pickerSlotId && (
+            <div
+              className="modal-backdrop modal-backdrop--sheet"
+              onClick={() => setPickerSlotId(null)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Выбор карточки для слота"
+            >
+              <div className="modal-card picker-sheet-card" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                  <div>
+                    <span className="pill-counter" style={{ marginBottom: '0.4rem', display: 'inline-block' }}>
+                      Выберите карточку
+                    </span>
+                    <h3 className="modal-title" style={{ fontSize: '1.05rem' }}>
+                      {currentCase.slots.find((s) => s.id === pickerSlotId)?.label ?? 'Слот решения'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setPickerSlotId(null)}
+                    aria-label="Закрыть"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {availableCards.length === 0 ? (
+                  <div className="empty-state">Свободных карточек не осталось</div>
+                ) : (
+                  <div className="picker-list">
+                    {availableCards.map((card) => (
+                      <button
+                        key={card.id}
+                        type="button"
+                        className="deck-card picker-list-item"
+                        onClick={() => {
+                          placeCardInSlot(pickerSlotId, card.id)
+                          setPickerSlotId(null)
+                        }}
+                      >
+                        <div className="deck-card-row">
+                          <span className="card-icon-badge">
+                            <DomainIcon domain={card.text} size={16} />
+                          </span>
+                          <div className="deck-card-title">{card.text}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
