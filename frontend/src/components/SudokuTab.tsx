@@ -132,7 +132,7 @@ export function SudokuTab() {
         }
       } else {
         setWrongCellKey(cellKey)
-        window.setTimeout(() => setWrongCellKey(null), 500)
+        window.setTimeout(() => setWrongCellKey((prev) => (prev === cellKey ? null : prev)), 1200)
       }
 
       setGameStatus(result.game_status)

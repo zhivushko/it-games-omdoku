@@ -2942,3 +2942,27 @@ body {
     opacity: 0.4;
   }
 }
+
+
+/* Явная красная неоновая обводка и встряска ячейки 3×3 при неверном ответе */
+@keyframes sudokuWrongShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.sudoku-cell.sudoku-cell--wrong {
+  border: 2px solid #ff3b5c !important;
+  background: rgba(255, 59, 92, 0.24) !important;
+  box-shadow:
+    0 0 0 3px rgba(255, 59, 92, 0.32),
+    0 0 22px rgba(255, 59, 92, 0.65) !important;
+  animation: sudokuWrongShake 0.42s ease !important;
+}
+
+.sudoku-cell.sudoku-cell--wrong .sudoku-cell-placeholder {
+  color: #fecdd3 !important;
+  font-weight: 700;
+}
